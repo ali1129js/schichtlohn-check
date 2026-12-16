@@ -139,14 +139,35 @@ function uniqueByDate(list: Holiday[]): Holiday[] {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Statutory statewide public holidays of a German state in year y, plus any enabled local holidays. */
-export function holidays(y: number, region: Region, enabledLocal: readonly LocalHolidayId[] = []): Holiday[] {
+const cache = new Map<string, Map<ISODate, string>>();
+
+/**
+ * Fetched statewide lists (OpenHolidays), set only when the user chose that source in Settings.
+ * Without an entry for a state and year the built-in rules apply, exactly as before.
+ */
+const overrides = new Map<string, Holiday[]>();
+export function setHolidayOverride(region: Region, year: number, list: readonly Holiday[] | null): void {
+  if (list) overrides.set(`${region}${year}`, [...list]);
+  else overrides.delete(`${region}${year}`);
+  cache.clear();
+}
+export function clearHolidayOverrides(): void {
+  overrides.clear();
+  cache.clear();
+}
+/** Which source decides a given state and year right now. */
+export const holidaySourceOf = (region: Region, year: number): "built-in" | "OpenHolidays" => (overrides.has(`${region}${year}`) ? "OpenHolidays" : "built-in");
+
+function compute(y: number, region: Region, enabledLocal: readonly LocalHolidayId[], remote: readonly Holiday[] | undefined): Holiday[] {
   const e = easterSunday(y);
   const list: Holiday[] = [];
-  for (const h of HOLIDAY_DATA.holidays) {
-    if (h.regions !== "all" && !h.regions.includes(region)) continue;
-    const date = dateOf(h, y, e);
-    if (date) list.push({ date, name: h.name });
+  if (remote) list.push(...remote);
+  else {
+    for (const h of HOLIDAY_DATA.holidays) {
+      if (h.regions !== "all" && !h.regions.includes(region)) continue;
+      const date = dateOf(h, y, e);
+      if (date) list.push({ date, name: h.name });
+    }
   }
   const on = new Set(enabledLocal);
   for (const h of LOCAL_HOLIDAYS) {
@@ -157,7 +178,16 @@ export function holidays(y: number, region: Region, enabledLocal: readonly Local
   return uniqueByDate(list);
 }
 
-const cache = new Map<string, Map<ISODate, string>>();
+/** Statutory statewide public holidays of a German state in year y, plus any enabled local holidays. */
+export function holidays(y: number, region: Region, enabledLocal: readonly LocalHolidayId[] = []): Holiday[] {
+  return compute(y, region, enabledLocal, overrides.get(`${region}${y}`));
+}
+
+/** The built-in rules only, whatever source is active (used to compare with a fetched list). */
+export function builtinHolidays(y: number, region: Region): Holiday[] {
+  return compute(y, region, [], undefined);
+}
+
 export function holidayName(date: ISODate, region: Region, enabledLocal: readonly LocalHolidayId[] = []): string | null {
   const y = +date.slice(0, 4);
   const key = `${region}${y}:${[...enabledLocal].sort().join(",")}`;

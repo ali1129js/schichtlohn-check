@@ -4,6 +4,8 @@ import { RuleBadge } from "@/components/RuleBadge";
 import { rates } from "@/lib/calc";
 import { num2, todayISO } from "@/lib/format";
 import { LOCAL_HOLIDAYS, REGIONS, type LocalHolidayId } from "@/lib/holidays";
+import { useHolidaySync } from "@/state/HolidaySync";
+import { OPEN_HOLIDAYS_ORIGIN } from "@/lib/holidays-remote";
 import { defaultSettings, SettingsSchema, type Settings } from "@/lib/model";
 import {
   BASE_HOURS_MODE,
@@ -46,6 +48,7 @@ function Field({ label, htmlFor, rule, children, hint }: { label: string; htmlFo
 export function SettingsPage() {
   const { data, setSettings } = useData();
   const st = data.settings;
+  const sync = useHolidaySync();
   const today = todayISO();
   const update = (patch: Partial<Settings>) => {
     let next = { ...st, ...patch };
@@ -207,6 +210,40 @@ export function SettingsPage() {
             </Field>
           );
         })}
+        <Field
+          label="Fetch holidays online (OpenHolidays)"
+          htmlFor="holiday-fetch"
+          hint={`Off by default. When on, the app asks ${OPEN_HOLIDAYS_ORIGIN} for the public holidays of the workplace state: only the country, the state code and the year are sent, no shifts, wages or payslips. The built-in list stays as the offline fallback, and a fetched year is saved in this browser.`}
+        >
+          <label className="inline-label">
+            <input id="holiday-fetch" type="checkbox" checked={st.holidayFetch} onChange={(e) => update({ holidayFetch: e.target.checked })} /> Fetch holidays
+          </label>
+        </Field>
+        {st.holidayFetch && (
+          <>
+            <Field label="List that is used" htmlFor="holiday-source" hint="The fetched list never replaces the built-in rules on its own. Choose it here if you prefer it where the two differ.">
+              <select id="holiday-source" value={st.holidaySource} onChange={(e) => update({ holidaySource: e.target.value as Settings["holidaySource"] })}>
+                <option value="builtin">built-in list (default)</option>
+                <option value="openholidays">OpenHolidays (fetched)</option>
+              </select>
+            </Field>
+            {sync.status === "loading" && <p className="small muted" role="status">Fetching holidays…</p>}
+            {sync.note && <p className="small muted" role="status">{sync.note}</p>}
+            {sync.status === "ok" && sync.diffs.length === 0 && <p className="small muted" role="status">The fetched list matches the built-in list.</p>}
+            {sync.diffs.map((d) => (
+              <div key={d.year} className="small" data-testid="holiday-diff">
+                <strong>Differences in {d.year}</strong>
+                <ul>
+                  {d.items.map((i) => (
+                    <li key={i.date + i.only}>
+                      {i.date.replace(/(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1")} {i.name}: only in the {i.only} list
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </>
+        )}
         {LOCAL_HOLIDAYS.some((h) => h.region === st.region) ? (
           <p className="small muted">
             These days are statutory only in part of the state. Enable them if your workplace is in the listed area.

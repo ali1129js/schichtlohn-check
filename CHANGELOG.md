@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Optional holiday fetch from OpenHolidays (SL-07), off by default (Settings > Work location). It sends only
+  country, state code and year, validates the answer with Zod, caches each year in `schichtlohn.holidays.v1`
+  and compares it with the built-in rules. Differences are listed in Settings and the fetched list is used
+  only if chosen there; on any failure the built-in list is used. The CSP now allows exactly one extra
+  host in `connect-src`: https://openholidaysapi.org.
+
 ## 0.3.1 – 2026-10-27
 
 - Fix: the payout check now counts a "+ steuerfreie Bezüge" line added after the net, so the

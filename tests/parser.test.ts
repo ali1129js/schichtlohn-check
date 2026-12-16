@@ -249,14 +249,19 @@ describe("no network: the import runs 100 % in the browser", () => {
     expect(files.length).toBeGreaterThan(10);
     for (const f of files) {
       const src = readFileSync(f, "utf8");
+      // the one network module: opt-in holiday fetch, a single host (tests/csp.test.ts, tests/holidays-remote.test.ts)
+      if (f.endsWith("lib/holidays-remote.ts")) {
+        expect([...src.matchAll(/https?:\/\/[^\s"'`)]+/g)].map((m) => m[0])).toEqual(["https://openholidaysapi.org"]);
+        continue;
+      }
       expect(src, f).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|new WebSocket|sendBeacon|EventSource|navigator\.sendBeacon/);
       if (!f.endsWith("rules/defaults.ts") && !f.endsWith("pages/Sources.tsx") && !f.endsWith("components/AppShell.tsx")) expect(src, f).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
     }
   });
 
-  it("the production build allows requests only to this site (CSP connect-src 'self')", () => {
+  it("the production build allows requests only to this site and OpenHolidays (CSP connect-src)", () => {
     const cfg = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
-    expect(cfg).toMatch(/"connect-src 'self'"/);
+    expect(cfg).toMatch(/`connect-src 'self' \$\{OPEN_HOLIDAYS_ORIGIN\}`/);
     expect(cfg).toMatch(/apply: "build"/);
   });
 });

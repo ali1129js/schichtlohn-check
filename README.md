@@ -18,8 +18,8 @@ typed in or imported from the payslip PDF.
 - **Gross only.** No tax, social insurance or net calculation.
 - **Your data never leaves this device.** Everything is kept in `localStorage` (versioned with
   `schemaVersion` and migrations; old data is migrated, never wiped). The production build ships a CSP
-  that allows only this site's own origin (`connect-src 'self'`, `worker-src 'self' blob:`), and tests
-  assert that no third-party origin appears in the CSP, the OCR config or `src/`.
+  that allows only this site's own origin plus, for the opt-in holiday fetch, `https://openholidaysapi.org` in `connect-src` (`worker-src 'self' blob:`), and tests
+  assert that no other third-party origin appears in the CSP, the OCR config or `src/`.
 - **Payslip import runs 100 % in the browser, in one drop zone.** PDFs and photos/scans (PDF, JPG, PNG,
   WebP; HEIC only where the browser can decode it, i.e. Safari). The file type is read from the bytes.
   Per page the PDF text layer is used when it looks sane; otherwise the page is rendered at about

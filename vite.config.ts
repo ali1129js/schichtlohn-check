@@ -9,11 +9,14 @@ const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), 
 
 /**
  * Production builds get a Content-Security-Policy that allows requests only to this site
- * (connect-src 'self': the OCR worker, wasm core and language data in public/ocr/). The app has
- * no backend and never uploads anything; no third-party origin appears anywhere in the policy
- * (tests/csp.test.ts). The inline theme script is allowed by its hash. Dev mode skips this so
+ * (the OCR worker, wasm core and language data in public/ocr/) plus one exception: connect-src
+ * may reach OpenHolidays, used only when "Fetch holidays" is switched on in Settings (it sends a
+ * state code and a year, nothing else). The app has no backend and never uploads anything; no other
+ * third-party origin appears anywhere in the policy (tests/csp.test.ts). The inline theme script is allowed by its hash. Dev mode skips this so
  * Vite's HMR websocket works.
  */
+export const OPEN_HOLIDAYS_ORIGIN = "https://openholidaysapi.org";
+
 export function cspPolicy(inlineHashes: string[]): string {
   return [
     "default-src 'self'",
@@ -22,7 +25,8 @@ export function cspPolicy(inlineHashes: string[]): string {
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "worker-src 'self' blob:",
-    "connect-src 'self'",
+    // the only third-party host: OpenHolidays, used only when "Fetch holidays" is on in Settings
+    `connect-src 'self' ${OPEN_HOLIDAYS_ORIGIN}`,
     "form-action 'none'",
     "base-uri 'none'",
     "object-src 'none'",

@@ -44,6 +44,10 @@ export const SettingsSchema = z.object({
   region: z.enum(REGION_IDS),
   /** optional local holidays that apply only in part of the workplace state; off by default */
   localHolidays: z.array(z.enum(LOCAL_HOLIDAY_IDS)).default([]),
+  /** ask OpenHolidays for the workplace state's public holidays (off by default; the rule file is the fallback) */
+  holidayFetch: z.boolean().default(false),
+  /** which list decides when the fetched one differs from the rule file: never switched silently */
+  holidaySource: z.enum(["builtin", "openholidays"]).default("builtin"),
   nightStart: HHMM,
   nightEnd: HHMM,
   nightPct: pct,
@@ -161,6 +165,8 @@ export function defaultSettings(today = new Date().toISOString().slice(0, 10)): 
     weeklyHours: WEEKLY_HOURS.value,
     region: "BE",
     localHolidays: [],
+    holidayFetch: false,
+    holidaySource: "builtin",
     nightStart: NIGHT_WINDOW.value.start,
     nightEnd: NIGHT_WINDOW.value.end,
     nightPct: NIGHT_PCT.value,
