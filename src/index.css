@@ -502,3 +502,9 @@ details summary { cursor: pointer; color: var(--accent); }
 .steps__done::marker { color: var(--ok-border); }
 .steps__current { color: var(--text); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .drop-zone { transition: none; } }
+
+/* language toggle */
+.lang-toggle { display: inline-flex; border-radius: 10px; overflow: hidden; background: var(--topbar-soft); border: 1px solid transparent; height: 40px; }
+.lang-toggle button { background: transparent; color: var(--nav-fg); border: 0; padding: 0 9px; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+.lang-toggle button[aria-pressed="true"] { background: var(--accent-bg); color: var(--on-accent); }
+.lang-toggle button:hover { color: var(--on-topbar); }

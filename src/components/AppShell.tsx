@@ -1,50 +1,68 @@
 import type { ReactNode } from "react";
+import { useI18n, type MessageKey } from "@/i18n";
 import { useData } from "@/state/DataContext";
 import { MotionToggle } from "./MotionToggle";
 import { ThemeButton } from "./ThemePicker";
 
 export type Tab = "shifts" | "pay" | "payslip" | "settings" | "data";
-export const TABS: { id: Tab; label: string }[] = [
-  { id: "shifts", label: "Shifts" },
-  { id: "pay", label: "Pay" },
-  { id: "payslip", label: "Payslip" },
-  { id: "settings", label: "Settings" },
-  { id: "data", label: "Data & sources" },
+export const TABS: { id: Tab; labelKey: MessageKey }[] = [
+  { id: "shifts", labelKey: "nav.shifts" },
+  { id: "pay", labelKey: "nav.pay" },
+  { id: "payslip", labelKey: "nav.payslip" },
+  { id: "settings", labelKey: "nav.settings" },
+  { id: "data", labelKey: "nav.data" },
 ];
 
 export function PrivacyNote() {
+  const { t } = useI18n();
   return (
     <p className="privacy-note" role="note">
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
         <path d="M6 10V8a6 6 0 1 1 12 0v2h1v11H5V10zm2 0h8V8a4 4 0 1 0-8 0z" fill="currentColor" />
       </svg>
       <span>
-        <strong>Your data never leaves this device.</strong> Everything is stored in this browser only; there is no server and no upload.
+        <strong>{t("privacy.strong")}</strong> {t("privacy.rest")}
       </span>
     </p>
   );
 }
 
+export function LanguageToggle() {
+  const { locale, setLocale, t } = useI18n();
+  return (
+    <div className="lang-toggle" role="group" aria-label={t("header.language")}>
+      <button type="button" aria-pressed={locale === "de"} onClick={() => setLocale("de")}>
+        DE
+      </button>
+      <button type="button" aria-pressed={locale === "en"} onClick={() => setLocale("en")}>
+        EN
+      </button>
+    </div>
+  );
+}
+
 export function AppShell({ tab, onTab, children }: { tab: Tab; onTab: (t: Tab) => void; children: ReactNode }) {
   const { loadError, saveError } = useData();
+  const { t } = useI18n();
   return (
     <div>
       <header className="topbar">
         <div className="topbar__inner">
           <a href="#shifts" className="brand" onClick={() => onTab("shifts")}>
             Schichtlohn-Check
-            <small>Zeitarbeit · Chemie/Pharma · gross pay check</small>
+            <small>{t("header.subtitle")}</small>
           </a>
           <span className="spacer" />
           <div className="theme-tools">
+            <LanguageToggle />
             <ThemeButton />
             <MotionToggle />
           </div>
         </div>
-        <nav className="nav" aria-label="Main navigation">
-          {TABS.map((t) => (
-            <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined} onClick={() => onTab(t.id)}>
-              {t.label}
+        <nav className="nav" aria-label={t("nav.label")}>
+          {TABS.map((item) => (
+            <a key={item.id} href={`#${item.id}`} aria-current={tab === item.id ? "page" : undefined} onClick={() => onTab(item.id)}>
+              {t(item.labelKey)}
             </a>
           ))}
         </nav>
@@ -52,21 +70,23 @@ export function AppShell({ tab, onTab, children }: { tab: Tab; onTab: (t: Tab) =
       </header>
       {loadError && (
         <div role="alert" className="alert" style={{ margin: 14 }}>
-          <strong>Saved data could not be read</strong> ({loadError.reason}). It was kept unchanged as a backup under <code>{loadError.backupKey}</code>{" "}
-          in this browser. Starting with empty data.
+          <strong>{t("error.loadTitle")}</strong> ({loadError.reason}). {t("error.loadBody", { backupKey: loadError.backupKey })}
         </div>
       )}
       {saveError && (
         <div role="alert" className="alert" style={{ margin: 14 }}>
-          <strong>Could not save:</strong> {saveError}
+          <strong>{t("error.saveTitle")}</strong> {saveError}
         </div>
       )}
       <main className="page">{children}</main>
       <footer className="footer">
         <PrivacyNote />
-        <p>Gross pay only: no tax, social insurance or net calculation. Not legal or tax advice; check your contract and payslip.</p>
+        <p>{t("footer.disclaimer")}</p>
         <p className="small muted">
-          Schichtlohn-Check v{__APP_VERSION__} · <a href="https://github.com/ali1129js/schichtlohn-check/blob/main/CHANGELOG.md" rel="noreferrer">Changelog</a>
+          Schichtlohn-Check v{__APP_VERSION__} ·{" "}
+          <a href="https://github.com/ali1129js/schichtlohn-check/blob/main/CHANGELOG.md" rel="noreferrer">
+            {t("footer.changelog")}
+          </a>
         </p>
       </footer>
     </div>

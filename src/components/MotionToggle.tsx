@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "@/i18n";
 import { browserKV } from "@/lib/storage";
 import { applyMotion, loadMotion, saveMotion, type Motion } from "@/lib/theme";
 
@@ -21,11 +22,10 @@ function MotionIcon({ pressed }: { pressed: boolean }) {
 }
 
 export function MotionToggle() {
+  const { t } = useI18n();
   const [kv] = useState(() => browserKV());
   const [motion, setMotion] = useState<Motion>(() => loadMotion(kv));
-  const [reduced, setReduced] = useState(
-    () => typeof matchMedia === "function" && matchMedia(REDUCE_QUERY).matches
-  );
+  const [reduced, setReduced] = useState(() => typeof matchMedia === "function" && matchMedia(REDUCE_QUERY).matches);
 
   useEffect(() => {
     if (typeof matchMedia !== "function") return;
@@ -42,7 +42,7 @@ export function MotionToggle() {
   }, [kv, motion, reduced]);
 
   const pressed = !reduced && motion === "animated";
-  const label = reduced ? "Animated background (reduced motion is on)" : "Animated background";
+  const label = reduced ? t("motion.reduced") : pressed ? t("motion.on") : t("motion.off");
 
   return (
     <button

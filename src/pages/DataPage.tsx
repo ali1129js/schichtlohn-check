@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { PrivacyNote } from "@/components/AppShell";
 import { RuleBadge, RuleNote } from "@/components/RuleBadge";
+import { useI18n } from "@/i18n";
+import { num2 } from "@/lib/format";
 import { HOLIDAY_NOTE, holidays, regionLabel } from "@/lib/holidays";
 import { exportJson, importJson } from "@/lib/storage";
-import { num2 } from "@/lib/format";
 import { ALL_RULES, IGBCE_CHEMIE_GROUPS, IGBCE_CHEMIE_RULE, IGBCE_CHEMIE_TABLES, type IgbceChemieStep } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
 
@@ -19,6 +20,7 @@ function formatIgbceCell(step: IgbceChemieStep | undefined) {
 
 export function DataPage({ month }: { month: string }) {
   const { data, replaceAll } = useData();
+  const { t } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const year = Number(month.slice(0, 4));
@@ -36,27 +38,26 @@ export function DataPage({ month }: { month: string }) {
     const r = importJson(await f.text());
     if (fileRef.current) fileRef.current.value = "";
     if (!r.ok) return setMsg({ ok: false, text: r.error });
-    if (!confirm(`Replace your current data with "${f.name}" (${r.data.shifts.length} shifts)?`)) return;
+    if (!confirm(t("data.importConfirm", { name: f.name, shifts: r.data.shifts.length }))) return;
     replaceAll(r.data);
-    setMsg({ ok: true, text: `Imported ${r.data.shifts.length} shifts and ${Object.keys(r.data.payslips).length} payslip(s).` });
+    setMsg({ ok: true, text: t("data.importDone", { shifts: r.data.shifts.length, payslips: Object.keys(r.data.payslips).length }) });
   };
 
   return (
     <>
-      <h2>Data & sources</h2>
+      <h2>{t("data.title")}</h2>
       <section className="card stack">
-        <h3>Your data</h3>
+        <h3>{t("data.yourData")}</h3>
         <PrivacyNote />
         <p className="small muted">
-          {data.shifts.length} shifts and {Object.keys(data.payslips).length} payslip month(s) are stored in this browser. Clearing the browser data deletes them,
-          so export a backup now and then.
+          {t("data.storedSummary", { shifts: data.shifts.length, payslips: Object.keys(data.payslips).length })}
         </p>
         <div className="row">
           <button type="button" className="btn btn--primary" onClick={doExport}>
-            Export JSON backup
+            {t("data.export")}
           </button>
           <label className="btn file-btn">
-            Import JSON…
+            {t("data.import")}
             <input ref={fileRef} type="file" accept="application/json,.json" onChange={(e) => void doImport(e.target.files?.[0])} />
           </label>
         </div>
@@ -68,11 +69,10 @@ export function DataPage({ month }: { month: string }) {
       </section>
 
       <section className="card stack">
-        <h3>Sources of the default values</h3>
+        <h3>{t("data.sourcesTitle")}</h3>
         <p className="small muted">
-          Every default shows where it comes from. <span className="badge badge--green">verified</span> = read in the official text.{" "}
-          <span className="badge badge--amber">unconfirmed</span> = not confirmed from an official source: check your contract. Tariff rates are nationwide (no
-          Ost/West difference).
+          {t("data.sourcesDesc1")} <span className="badge badge--green">{t("badge.verified")}</span> {t("data.sourcesDesc2")}{" "}
+          <span className="badge badge--amber">{t("badge.unconfirmed")}</span> {t("data.sourcesDesc3")}
         </p>
         <ul className="sources">
           {ALL_RULES.map((r) => (
@@ -87,9 +87,9 @@ export function DataPage({ month }: { month: string }) {
         </ul>
       </section>
 
-      <section className="card stack" aria-label="IGBCE Chemie Berlin West pay table">
+      <section className="card stack" aria-label={t("data.igbceAria")}>
         <div className="row">
-          <h3>IGBCE Chemie Berlin West</h3>
+          <h3>{t("data.igbceTitle")}</h3>
           <RuleBadge rule={IGBCE_CHEMIE_RULE} />
         </div>
         <RuleNote rule={IGBCE_CHEMIE_RULE} />
@@ -97,7 +97,7 @@ export function DataPage({ month }: { month: string }) {
           <div key={table.validFrom} className="stack">
             <p className="small">
               <strong>
-                Valid from {table.validFrom.split("-").reverse().join(".")}
+                {t("data.igbceValidFrom", { date: table.validFrom.split("-").reverse().join(".") })}
                 {table.increasePct ? ` (+${table.increasePct.toLocaleString("de-DE")} %)` : ""}
               </strong>
             </p>
@@ -105,12 +105,12 @@ export function DataPage({ month }: { month: string }) {
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">EG</th>
-                    <th scope="col">Anfangssatz / Flat</th>
-                    <th scope="col">nach 2 J.</th>
-                    <th scope="col">nach 3 J.</th>
-                    <th scope="col">nach 4 J.</th>
-                    <th scope="col">nach 6 J.</th>
+                    <th scope="col">{t("data.igbceColEg")}</th>
+                    <th scope="col">{t("data.igbceColStart")}</th>
+                    <th scope="col">{t("data.igbceCol2")}</th>
+                    <th scope="col">{t("data.igbceCol3")}</th>
+                    <th scope="col">{t("data.igbceCol4")}</th>
+                    <th scope="col">{t("data.igbceCol6")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -131,16 +131,16 @@ export function DataPage({ month }: { month: string }) {
                 </tbody>
               </table>
             </div>
-            <p className="small muted">Monthly pay (€/month) and hourly rate (€/h) where published (EG 1-8). EG 9-13 list monthly pay only.</p>
+            <p className="small muted">{t("data.igbceFootnote")}</p>
           </div>
         ))}
       </section>
 
       <section className="card stack">
-        <h3>
-          Public holidays {year}: {regionLabel(data.settings.region)}
-        </h3>
-        <p className="small muted">Work location decides holidays. {HOLIDAY_NOTE}</p>
+        <h3>{t("data.holidaysTitle", { year, region: regionLabel(data.settings.region) })}</h3>
+        <p className="small muted">
+          {t("data.holidaysDesc")} {HOLIDAY_NOTE}
+        </p>
         <ul className="small list">
           {holidays(year, data.settings.region, data.settings.localHolidays).map((h) => (
             <li key={h.date}>

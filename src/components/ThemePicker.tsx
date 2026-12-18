@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useI18n } from "@/i18n";
 import { THEMES, type Theme } from "@/lib/theme";
 import { useTheme } from "@/state/ThemeContext";
 
@@ -11,24 +12,28 @@ const SWATCH: Record<Theme, [string, string]> = {
 /** Radio group of the three themes. */
 export function ThemeOptions({ onPicked }: { onPicked?: () => void }) {
   const { theme, chosen, setTheme } = useTheme();
+  const { t, locale } = useI18n();
   const name = useId();
   return (
     <fieldset className="theme-options">
-      <legend className="small muted">Theme{chosen ? "" : " (following your device)"}</legend>
-      {THEMES.map((t) => (
-        <label key={t.id} className="theme-option">
+      <legend className="small muted">
+        {t("theme.label")}
+        {chosen ? "" : locale === "de" ? " (Geräteeinstellung)" : " (following your device)"}
+      </legend>
+      {THEMES.map((item) => (
+        <label key={item.id} className="theme-option">
           <input
             type="radio"
             name={name}
-            value={t.id}
-            checked={theme === t.id}
+            value={item.id}
+            checked={theme === item.id}
             onChange={() => {
-              setTheme(t.id);
+              setTheme(item.id);
               onPicked?.();
             }}
           />
-          <span className="theme-swatch" aria-hidden="true" style={{ background: `linear-gradient(135deg, ${SWATCH[t.id][0]} 50%, ${SWATCH[t.id][1]} 50%)` }} />
-          {t.label}
+          <span className="theme-swatch" aria-hidden="true" style={{ background: `linear-gradient(135deg, ${SWATCH[item.id][0]} 50%, ${SWATCH[item.id][1]} 50%)` }} />
+          {item.label}
         </label>
       ))}
     </fieldset>
@@ -37,6 +42,7 @@ export function ThemeOptions({ onPicked }: { onPicked?: () => void }) {
 
 /** Small header button that opens the theme options. */
 export function ThemeButton() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -57,7 +63,7 @@ export function ThemeButton() {
       <button
         type="button"
         className="icon-btn"
-        aria-label="Change theme"
+        aria-label={t("theme.menu")}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}

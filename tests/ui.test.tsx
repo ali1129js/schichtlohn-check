@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "@/App";
+import { I18nProvider } from "@/i18n";
 import { DATA_KEY, memoryKV } from "@/lib/storage";
 import type { AppData } from "@/lib/model";
 import { DataProvider } from "@/state/DataContext";
@@ -21,11 +22,11 @@ function render(hash: string, stored: string | null = JSON.stringify(data)) {
   const kv = memoryKV(stored === null ? {} : { [DATA_KEY]: stored });
   Object.assign(globalThis, { localStorage: { ...kv, removeItem: (k: string) => delete kv.data[k] }, location: { hash } });
   return renderToStaticMarkup(
-    <ThemeProvider>
+    <I18nProvider initialLocale="en"><ThemeProvider>
       <DataProvider>
         <App />
       </DataProvider>
-    </ThemeProvider>
+    </ThemeProvider></I18nProvider>
   );
 }
 

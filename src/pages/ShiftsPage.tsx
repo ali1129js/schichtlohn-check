@@ -1,19 +1,30 @@
 import { useMemo, useState } from "react";
 import { MonthNav } from "@/components/MonthNav";
+import { useI18n, type Locale } from "@/i18n";
 import { monthHours, workedMinutes } from "@/lib/calc";
 import { hours, newId, todayISO } from "@/lib/format";
 import { holidayName, regionLabel } from "@/lib/holidays";
 import type { Shift } from "@/lib/model";
 import { daysInMonth, isoDate, parseHHMM, weekday } from "@/lib/time";
-import { SHIFT_PRESETS, SHIFT_PRESETS_NOTE, type PresetKey } from "@/rules/defaults";
+import { SHIFT_PRESETS, type PresetKey } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
 
-const WD = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
-const LONG_DATE = (d: string) =>
-  new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const WD: Record<Locale, readonly string[]> = {
+  de: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+  en: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+};
+const longDate = (d: string, locale: Locale) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString(locale === "de" ? "de-DE" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
 export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: string) => void }) {
   const { data, upsertShift, removeShift } = useData();
+  const { locale, t } = useI18n();
   const st = data.settings;
   const [y, m] = month.split("-").map(Number) as [number, number];
   const today = todayISO();
@@ -43,22 +54,22 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
       <MonthNav month={month} onChange={onMonth} />
       <div className="kpis">
         <span className="kpi">
-          <span className="small">Worked</span>
+          <span className="small">{t("shifts.worked")}</span>
           <strong>{hours(mh.worked)} h</strong>
         </span>
         <span className="kpi kpi--blue">
-          <span className="small">Night</span>
+          <span className="small">{t("shifts.night")}</span>
           <strong>{hours(mh.night)} h</strong>
         </span>
         <span className="kpi kpi--green">
-          <span className="small">Sun/holiday</span>
+          <span className="small">{t("shifts.sunHol")}</span>
           <strong>{hours(mh.sunday + mh.holiday)} h</strong>
         </span>
       </div>
 
-      <section className="card" aria-label="Calendar">
-        <div className="calendar" role="grid" aria-label={`Shifts in ${month}`}>
-          {WD.map((d, i) => (
+      <section className="card" aria-label={t("shifts.calendar")}>
+        <div className="calendar" role="grid" aria-label={t("shifts.inMonth", { month })}>
+          {WD[locale].map((d, i) => (
             <div key={d} className={`cal-head${i === 6 ? " cal-sun" : ""}`} role="columnheader">
               {d}
             </div>
@@ -74,15 +85,19 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
                 type="button"
                 className={`cal-day${d === sel ? " cal-day--sel" : ""}${isSun ? " cal-sun" : ""}${hol ? " cal-hol" : ""}${d === today ? " cal-today" : ""}`}
                 aria-pressed={d === sel}
-                aria-label={`${LONG_DATE(d)}${hol ? `, ${hol}` : ""}${shifts.length ? `, ${shifts.length} shift(s)` : ""}`}
+                aria-label={`${longDate(d, locale)}${hol ? `, ${hol}` : ""}${shifts.length ? `, ${t("shifts.shiftCount", { count: shifts.length })}` : ""}`}
                 onClick={() => setSelected(d)}
               >
                 <span className="cal-num">{Number(d.slice(8))}</span>
-                {hol && <span className="cal-holname" title={hol}>{hol}</span>}
+                {hol && (
+                  <span className="cal-holname" title={hol}>
+                    {hol}
+                  </span>
+                )}
                 <span className="cal-chips">
                   {shifts.map((s) => (
                     <span key={s.id} className={`chip chip--${s.kind}`}>
-                      {s.kind === "custom" ? s.start : SHIFT_PRESETS[s.kind].label[0]}
+                      {s.kind === "custom" ? "*" : s.kind}
                     </span>
                   ))}
                 </span>
@@ -91,22 +106,29 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
           })}
         </div>
         <p className="small muted" style={{ marginTop: 8 }}>
-          Holidays: {regionLabel(st.region)} (work location decides; change in Settings).
+          {t("shifts.holidaysNote", { region: regionLabel(st.region) })}
         </p>
       </section>
 
-      <section className="card stack" aria-label="Selected day">
+      <section className="card stack" aria-label={t("shifts.selectedDay")}>
         <div>
-          <p className="eyebrow">Selected day</p>
+          <p className="eyebrow">{t("shifts.selectedDay")}</p>
           <h3>
-            {LONG_DATE(sel)}
-            {holidayName(sel, st.region, st.localHolidays) && <span className="badge badge--green" style={{ marginLeft: 8 }}>{holidayName(sel, st.region, st.localHolidays)}</span>}
+            {longDate(sel, locale)}
+            {holidayName(sel, st.region, st.localHolidays) && (
+              <span className="badge badge--green" style={{ marginLeft: 8 }}>
+                {holidayName(sel, st.region, st.localHolidays)}
+              </span>
+            )}
           </h3>
         </div>
         <div className="row">
           {(Object.keys(SHIFT_PRESETS) as PresetKey[]).map((k) => (
             <button key={k} type="button" className={`btn preset preset--${k}`} onClick={() => addPreset(k)}>
-              + {SHIFT_PRESETS[k].label} <span className="small">{SHIFT_PRESETS[k].start}-{SHIFT_PRESETS[k].end}</span>
+              + {SHIFT_PRESETS[k].label}{" "}
+              <span className="small">
+                {SHIFT_PRESETS[k].start}-{SHIFT_PRESETS[k].end}
+              </span>
             </button>
           ))}
           <button
@@ -114,11 +136,11 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
             className="btn"
             onClick={() => upsertShift({ id: newId(), date: sel, start: "08:00", end: "16:00", breaks: [{ start: "12:00", minutes: 30 }], kind: "custom" })}
           >
-            + Custom
+            + {t("shifts.custom")}
           </button>
         </div>
-        <p className="small muted">{SHIFT_PRESETS_NOTE}</p>
-        {dayShifts.length === 0 && <p className="muted">No shift on this day.</p>}
+        <p className="small muted">{t("shifts.presetsNote")}</p>
+        {dayShifts.length === 0 && <p className="muted">{t("shifts.none")}</p>}
         {dayShifts.map((s) => (
           <ShiftEditor key={s.id} shift={s} onChange={upsertShift} onRemove={() => removeShift(s.id)} minutes={[...workedMinutes(s, st)].length} />
         ))}
@@ -128,6 +150,7 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
 }
 
 function ShiftEditor({ shift, onChange, onRemove, minutes }: { shift: Shift; onChange: (s: Shift) => void; onRemove: () => void; minutes: number }) {
+  const { t } = useI18n();
   const overnight = parseHHMM(shift.end) <= parseHHMM(shift.start);
   const b = shift.breaks[0] ?? { start: shift.start, minutes: 0 };
   const set = (patch: Partial<Shift>) => {
@@ -139,25 +162,25 @@ function ShiftEditor({ shift, onChange, onRemove, minutes }: { shift: Shift; onC
   return (
     <div className="shift-edit">
       <div className="row">
-        <span className={`chip chip--${shift.kind}`}>{shift.kind === "custom" ? "Custom" : SHIFT_PRESETS[shift.kind].label}</span>
-        <strong>{hours(minutes)} h worked</strong>
-        {overnight && <span className="badge badge--blue">ends next day</span>}
+        <span className={`chip chip--${shift.kind}`}>{shift.kind === "custom" ? t("shifts.customLabel") : SHIFT_PRESETS[shift.kind].label}</span>
+        <strong>{t("shifts.workedH", { hours: hours(minutes) })}</strong>
+        {overnight && <span className="badge badge--blue">{t("shifts.endsNextDay")}</span>}
         <span className="spacer" />
-        <button type="button" className="btn btn--danger" onClick={onRemove} aria-label="Delete this shift">
-          Delete
+        <button type="button" className="btn btn--danger" onClick={onRemove} aria-label={t("shifts.deleteAria")}>
+          {t("shifts.delete")}
         </button>
       </div>
       <div className="field-grid">
         <label htmlFor={`${id}-s`}>
-          Start
+          {t("shifts.start")}
           <input id={`${id}-s`} type="time" value={shift.start} required onChange={(e) => e.target.value && set({ start: e.target.value })} />
         </label>
         <label htmlFor={`${id}-e`}>
-          End
+          {t("shifts.end")}
           <input id={`${id}-e`} type="time" value={shift.end} required onChange={(e) => e.target.value && set({ end: e.target.value })} />
         </label>
         <label htmlFor={`${id}-bs`}>
-          Break from
+          {t("shifts.breakFrom")}
           <input
             id={`${id}-bs`}
             type="time"
@@ -166,7 +189,7 @@ function ShiftEditor({ shift, onChange, onRemove, minutes }: { shift: Shift; onC
           />
         </label>
         <label htmlFor={`${id}-bm`}>
-          Break (min)
+          {t("shifts.breakMin")}
           <input
             id={`${id}-bm`}
             type="number"

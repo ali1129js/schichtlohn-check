@@ -1,17 +1,18 @@
 import { useMemo } from "react";
 import { MonthNav } from "@/components/MonthNav";
 import { PdfImport } from "@/components/PdfImport";
+import { useI18n, type MessageKey } from "@/i18n";
 import { calcMonth } from "@/lib/calc";
 import { comparePayslip, type CompareStatus } from "@/lib/compare";
 import { eur, num2 } from "@/lib/format";
 import { PAYSLIP_LINE_LABEL, PAYSLIP_LINES, type Payslip, type PayslipLine } from "@/lib/model";
 import { useData } from "@/state/DataContext";
 
-const STATUS: Record<CompareStatus, { label: string; cls: string }> = {
-  ok: { label: "OK", cls: "badge--green" },
-  diff: { label: "Difference", cls: "badge--red" },
-  "no-payslip": { label: "not entered", cls: "badge--grey" },
-  info: { label: "info", cls: "badge--blue" },
+const STATUS: Record<CompareStatus, { labelKey: MessageKey; cls: string }> = {
+  ok: { labelKey: "payslip.statusOk", cls: "badge--green" },
+  diff: { labelKey: "payslip.statusDiff", cls: "badge--red" },
+  "no-payslip": { labelKey: "payslip.statusNone", cls: "badge--grey" },
+  info: { labelKey: "payslip.statusInfo", cls: "badge--blue" },
 };
 
 function NumField({ id, label, value, onChange }: { id: string; label: string; value: number | undefined; onChange: (v: number | undefined) => void }) {
@@ -35,6 +36,7 @@ function NumField({ id, label, value, onChange }: { id: string; label: string; v
 
 export function PayslipPage({ month, onMonth }: { month: string; onMonth: (m: string) => void }) {
   const { data, setPayslip, setLabelMap } = useData();
+  const { t } = useI18n();
   const st = data.settings;
   const p: Payslip = data.payslips[month] ?? { lines: {} };
   const vacation = p.lines.tarifurlaub?.hours ?? 0;
@@ -62,24 +64,22 @@ export function PayslipPage({ month, onMonth }: { month: string; onMonth: (m: st
         vlmOptIn={st.ocrVlm}
       />
 
-      <section className="card stack" aria-label="Comparison">
+      <section className="card stack" aria-label={t("payslip.compareAria")}>
         <div className="row">
-          <h3>Compare with your payslip</h3>
+          <h3>{t("payslip.compareTitle")}</h3>
           <span className="spacer" />
-          {diffs > 0 ? <span className="badge badge--red">{diffs} difference(s)</span> : <span className="badge badge--green">no differences</span>}
+          {diffs > 0 ? <span className="badge badge--red">{t("payslip.diffs", { count: diffs })}</span> : <span className="badge badge--green">{t("payslip.noDiffs")}</span>}
         </div>
-        <p className="small muted">
-          Differences above {eur(st.tolerance)} are highlighted (change the tolerance in Settings). "Expected" is calculated from your shifts and settings.
-        </p>
+        <p className="small muted">{t("payslip.toleranceHint", { tol: eur(st.tolerance) })}</p>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Line</th>
-                <th className="num">Expected</th>
-                <th className="num">Payslip</th>
-                <th className="num">Diff</th>
-                <th>Status</th>
+                <th>{t("payslip.colLine")}</th>
+                <th className="num">{t("payslip.colExpected")}</th>
+                <th className="num">{t("payslip.colPayslip")}</th>
+                <th className="num">{t("payslip.colDiff")}</th>
+                <th>{t("payslip.colStatus")}</th>
               </tr>
             </thead>
             <tbody>
@@ -99,7 +99,7 @@ export function PayslipPage({ month, onMonth }: { month: string; onMonth: (m: st
                   <td className="num">{row.actual === null ? "–" : eur(row.actual)}</td>
                   <td className="num">{row.diff === null ? "" : `${row.diff > 0 ? "+" : ""}${num2(row.diff)}`}</td>
                   <td>
-                    <span className={`badge ${STATUS[row.status].cls}`}>{STATUS[row.status].label}</span>
+                    <span className={`badge ${STATUS[row.status].cls}`}>{t(STATUS[row.status].labelKey)}</span>
                   </td>
                 </tr>
               ))}
@@ -108,13 +108,13 @@ export function PayslipPage({ month, onMonth }: { month: string; onMonth: (m: st
         </div>
       </section>
 
-      <section className="card stack" aria-label="Payslip values">
+      <section className="card stack" aria-label={t("payslip.valuesAria")}>
         <div className="row">
-          <h3>Payslip values (enter by hand or import)</h3>
+          <h3>{t("payslip.valuesTitle")}</h3>
           <span className="spacer" />
           {data.payslips[month] && (
-            <button type="button" className="btn btn--danger" onClick={() => confirm("Clear the payslip values for this month?") && setPayslip(month, null)}>
-              Clear month
+            <button type="button" className="btn btn--danger" onClick={() => confirm(t("payslip.clearConfirm")) && setPayslip(month, null)}>
+              {t("payslip.clearMonth")}
             </button>
           )}
         </div>
@@ -122,24 +122,21 @@ export function PayslipPage({ month, onMonth }: { month: string; onMonth: (m: st
           <fieldset key={line} className="line-fields">
             <legend>{PAYSLIP_LINE_LABEL[line]}</legend>
             <div className="field-grid">
-              <NumField id={`${line}-h`} label="Hours" value={p.lines[line]?.hours} onChange={(v) => setLine(line, "hours", v)} />
-              <NumField id={`${line}-r`} label="€/h" value={p.lines[line]?.rate} onChange={(v) => setLine(line, "rate", v)} />
-              <NumField id={`${line}-a`} label="Amount €" value={p.lines[line]?.amount} onChange={(v) => setLine(line, "amount", v)} />
+              <NumField id={`${line}-h`} label={t("payslip.hours")} value={p.lines[line]?.hours} onChange={(v) => setLine(line, "hours", v)} />
+              <NumField id={`${line}-r`} label={t("payslip.rate")} value={p.lines[line]?.rate} onChange={(v) => setLine(line, "rate", v)} />
+              <NumField id={`${line}-a`} label={t("payslip.amount")} value={p.lines[line]?.amount} onChange={(v) => setLine(line, "amount", v)} />
             </div>
           </fieldset>
         ))}
         <fieldset className="line-fields">
-          <legend>Totals</legend>
+          <legend>{t("payslip.totals")}</legend>
           <div className="field-grid">
-            <NumField id="gb" label="Gesamtbrutto €" value={p.gesamtbrutto} onChange={(v) => setTop("gesamtbrutto", v)} />
-            <NumField id="sf" label="Steuerfreie Bezüge €" value={p.steuerfrei} onChange={(v) => setTop("steuerfrei", v)} />
-            <NumField id="azk" label="AZK saldo (h)" value={p.azkSaldo} onChange={(v) => setTop("azkSaldo", v)} />
+            <NumField id="gb" label={t("payslip.gesamtbrutto")} value={p.gesamtbrutto} onChange={(v) => setTop("gesamtbrutto", v)} />
+            <NumField id="sf" label={t("payslip.steuerfrei")} value={p.steuerfrei} onChange={(v) => setTop("steuerfrei", v)} />
+            <NumField id="azk" label={t("payslip.azkSaldo")} value={p.azkSaldo} onChange={(v) => setTop("azkSaldo", v)} />
           </div>
           {p.azkSaldo !== undefined && (
-            <p className="small muted">
-              AZK saldo is shown for information. This month's shifts would change it by {r.azkDelta >= 0 ? "+" : ""}
-              {num2(r.azkDelta)} h.
-            </p>
+            <p className="small muted">{t("payslip.azkInfo", { delta: `${r.azkDelta >= 0 ? "+" : ""}${num2(r.azkDelta)}` })}</p>
           )}
         </fieldset>
       </section>

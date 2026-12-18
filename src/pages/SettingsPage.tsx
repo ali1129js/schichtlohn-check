@@ -1,8 +1,9 @@
 import { OCR_CONFIG } from "@/ocr/config";
 import { useRef, useState, type ReactNode } from "react";
 import { RuleBadge } from "@/components/RuleBadge";
-import { toLabelMap } from "@/import/preview";
+import { useI18n } from "@/i18n";
 import { PdfImportError } from "@/import/pdfText";
+import { toLabelMap } from "@/import/preview";
 import { base64ToBytes, importPayslipFile } from "@/import/source";
 import { rates } from "@/lib/calc";
 import { num2, todayISO } from "@/lib/format";
@@ -56,6 +57,7 @@ function Field({ label, htmlFor, rule, children, hint }: { label: string; htmlFo
 
 export function SettingsPage() {
   const { data, setSettings } = useData();
+  const { t } = useI18n();
   const st = data.settings;
   const sync = useHolidaySync();
   const today = todayISO();
@@ -70,14 +72,12 @@ export function SettingsPage() {
   const rt = rates(st);
   const tableRate = st.eg === "custom" ? null : etvRate(st.eg, today);
 
-  // IGBCE Chemie Berlin West picker state
   const igbceTable = igbceChemieTable(today);
   const [igbceGroup, setIgbceGroup] = useState<IgbceChemieGroup>("1");
   const [igbceYears, setIgbceYears] = useState<number>(0);
   const igbceSteps = igbceTable.groups[igbceGroup];
   const igbceStep = igbceSteps.find((s) => s.fromYears === igbceYears) ?? igbceSteps[0]!;
 
-  // Setup from payslip state
   const setupFileRef = useRef<HTMLInputElement>(null);
   const [setupBusy, setSetupBusy] = useState(false);
   const [setupDrag, setSetupDrag] = useState(false);
@@ -121,21 +121,20 @@ export function SettingsPage() {
   const applyDetected = () => {
     if (!inferred) return;
     update(inferred.patch);
-    setSetupDone(`Applied ${inferred.changes.length} detected setting(s) from ${setupFile ?? "payslip"}.`);
+    setSetupDone(t("settings.setupApplied", { count: inferred.changes.length, file: setupFile ?? "payslip" }));
     setInferred(null);
   };
 
   return (
     <>
-      <h2>Settings</h2>
+      <h2>{t("settings.title")}</h2>
       <div className="alert alert--info" role="note">
-        <strong>Tariff rates are nationwide.</strong> The DGB/GVP tables apply in all of Germany; the old Ost/West difference is gone. Only public holidays
-        depend on the state, and for those the <em>work location</em> counts.
+        <strong>{t("settings.nationwideStrong")}</strong> {t("settings.nationwideRest")}
       </div>
 
       <section
         className={`card stack${setupDrag ? " drop-zone--active" : ""}`}
-        aria-label="Setup from payslip"
+        aria-label={t("settings.setupTitle")}
         onDragOver={(e) => {
           e.preventDefault();
           setSetupDrag(true);
@@ -147,14 +146,11 @@ export function SettingsPage() {
           onSetupFile(e.dataTransfer.files?.[0]);
         }}
       >
-        <h3>Setup from payslip</h3>
-        <p className="small muted">
-          Drop or pick a PDF or photo of your payslip to fill your base rate, Branchenzuschlag and surcharge percentages automatically. Everything stays in this
-          browser; nothing is uploaded.
-        </p>
+        <h3>{t("settings.setupTitle")}</h3>
+        <p className="small muted">{t("settings.setupDesc")}</p>
         <div className="row">
           <label className="btn btn--primary file-btn">
-            {setupBusy ? "Reading payslip…" : "Pick payslip (PDF / photo)…"}
+            {setupBusy ? t("settings.setupReading") : t("settings.setupPick")}
             <input
               ref={setupFileRef}
               type="file"
@@ -164,7 +160,7 @@ export function SettingsPage() {
             />
           </label>
           <button type="button" className="btn" disabled={setupBusy} onClick={onSampleSetup}>
-            Try sample payslip
+            {t("settings.setupSample")}
           </button>
         </div>
         {setupError && (
@@ -180,16 +176,16 @@ export function SettingsPage() {
         {inferred && (
           <div className="stack" data-testid="payslip-setup-preview">
             <p className="small">
-              <strong>Detected from {setupFile}:</strong>
+              <strong>{t("settings.setupDetected", { file: setupFile ?? "" })}</strong>
             </p>
             {inferred.changes.length > 0 ? (
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Setting</th>
-                      <th scope="col">Detected</th>
-                      <th scope="col">Source</th>
+                      <th scope="col">{t("settings.setupColSetting")}</th>
+                      <th scope="col">{t("settings.setupColDetected")}</th>
+                      <th scope="col">{t("settings.setupColSource")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -207,22 +203,22 @@ export function SettingsPage() {
                 </table>
               </div>
             ) : (
-              <p className="small muted">No hourly wage or surcharge lines could be detected from this file.</p>
+              <p className="small muted">{t("settings.setupNone")}</p>
             )}
             {inferred.notes.map((n) => (
               <p key={n} className="small muted">
                 {n}
               </p>
             ))}
-            <p className="small muted">Not on payslips (check manually): {inferred.manualCheck.join(", ")}.</p>
+            <p className="small muted">{t("settings.setupManual", { items: inferred.manualCheck.join(", ") })}</p>
             <div className="row">
               {inferred.changes.length > 0 && (
                 <button type="button" className="btn btn--primary" onClick={applyDetected}>
-                  Apply detected settings
+                  {t("settings.setupApply")}
                 </button>
               )}
               <button type="button" className="btn" onClick={() => setInferred(null)}>
-                Dismiss
+                {t("settings.setupDismiss")}
               </button>
             </div>
           </div>
@@ -230,8 +226,8 @@ export function SettingsPage() {
       </section>
 
       <section className="card stack">
-        <h3>Pay & tariff</h3>
-        <Field label="Entgeltgruppe (EG)" htmlFor="eg" rule={ETV_RULE}>
+        <h3>{t("settings.payTitle")}</h3>
+        <Field label={t("settings.egLabel")} htmlFor="eg" rule={ETV_RULE}>
           <select
             id="eg"
             value={st.eg}
@@ -247,23 +243,23 @@ export function SettingsPage() {
                 {etvRate(g, today) !== null ? ` · ${num2(etvRate(g, today)!)} €` : ""}
               </option>
             ))}
-            <option value="custom">Custom rate</option>
+            <option value="custom">{t("settings.egCustom")}</option>
           </select>
         </Field>
         <Field
-          label="Base hourly rate (€)"
+          label={t("settings.baseLabel")}
           htmlFor="base"
           hint={
             tableRate !== null && tableRate !== st.baseRate ? (
               <>
-                Table rate today: {num2(tableRate)} €.{" "}
+                {t("settings.baseTableToday", { rate: num2(tableRate) })}{" "}
                 <button type="button" className="linklike" onClick={() => update({ baseRate: tableRate })}>
-                  Use it
+                  {t("settings.baseUseIt")}
                 </button>{" "}
-                (Add an Erfahrungszuschlag here if you get one.)
+                {t("settings.baseHintSuffix")}
               </>
             ) : (
-              "From the table for today's date. Add an Erfahrungszuschlag here if you get one."
+              t("settings.baseHintDefault")
             )
           }
         >
@@ -272,16 +268,15 @@ export function SettingsPage() {
 
         <fieldset className="line-fields stack">
           <legend>
-            IGBCE Chemie Berlin West (ab {igbceTable.validFrom.split("-").reverse().join(".")}){" "}
+            {t("settings.igbceLegend", { date: igbceTable.validFrom.split("-").reverse().join(".") })}{" "}
             <RuleBadge rule={IGBCE_CHEMIE_RULE} compact />
           </legend>
           <p className="small muted">
-            Pick an Entgeltgruppe and Tätigkeitsjahre step from the public IGBCE Chemie Berlin West table
-            {igbceTable.increasePct ? ` (+${igbceTable.increasePct.toLocaleString("de-DE")} %)` : ""}.
+            {t("settings.igbceDesc", { pct: igbceTable.increasePct ? ` (+${igbceTable.increasePct.toLocaleString("de-DE")} %)` : "" })}
           </p>
           <div className="row">
             <div className="field">
-              <label htmlFor="igbce-eg">Entgeltgruppe (IGBCE)</label>
+              <label htmlFor="igbce-eg">{t("settings.igbceEg")}</label>
               <select
                 id="igbce-eg"
                 value={igbceGroup}
@@ -299,8 +294,8 @@ export function SettingsPage() {
                   const multi = igbceTable.groups[g].length > 1;
                   const summary =
                     first.hourly !== undefined
-                      ? `${multi ? "from " : ""}${num2(first.hourly)} €/h`
-                      : `${multi ? "from " : ""}${first.monthly.toLocaleString("de-DE")} €/mo`;
+                      ? `${multi ? t("settings.igbceFrom") : ""}${num2(first.hourly)} €/h`
+                      : `${multi ? t("settings.igbceFrom") : ""}${first.monthly.toLocaleString("de-DE")} €/mo`;
                   return (
                     <option key={g} value={g}>
                       EG {g} · {summary}
@@ -310,7 +305,7 @@ export function SettingsPage() {
               </select>
             </div>
             <div className="field">
-              <label htmlFor="igbce-step">Tätigkeitsjahre</label>
+              <label htmlFor="igbce-step">{t("settings.igbceStep")}</label>
               <select
                 id="igbce-step"
                 value={igbceStep.fromYears}
@@ -329,44 +324,38 @@ export function SettingsPage() {
             <div className="stack">
               <div className="row">
                 <span className="small">
-                  <strong>{igbceStep.monthly.toLocaleString("de-DE")} €/month</strong> · <strong>{num2(igbceStep.hourly)} €/h</strong>
+                  <strong>
+                    {igbceStep.monthly.toLocaleString("de-DE")} {t("settings.igbcePerMonth")}
+                  </strong>{" "}
+                  · <strong>{num2(igbceStep.hourly)} €/h</strong>
                 </span>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => update({ eg: "custom", baseRate: igbceStep.hourly! })}
-                >
-                  Use {num2(igbceStep.hourly)} €/h as base rate
+                <button type="button" className="btn" onClick={() => update({ eg: "custom", baseRate: igbceStep.hourly! })}>
+                  {t("settings.igbceUseHourly", { rate: num2(igbceStep.hourly) })}
                 </button>
               </div>
-              <p className="small muted">
-                Sets Entgeltgruppe to Custom rate and fills Base hourly rate. If you are not paid a Zeitarbeit Branchenzuschlag, set Branchenzuschlag to 0 %.
-              </p>
+              <p className="small muted">{t("settings.igbceApplyHint")}</p>
             </div>
           ) : (
             <p className="small muted" role="note">
-              <strong>{igbceStep.monthly.toLocaleString("de-DE")} €/month</strong> (monthly salary only). The official IGBCE sheet lists no hourly rate for EG{" "}
-              {igbceGroup}; enter your contractual hourly rate manually in Base hourly rate above.
+              <strong>
+                {igbceStep.monthly.toLocaleString("de-DE")} {t("settings.igbcePerMonth")}
+              </strong>{" "}
+              {t("settings.igbceMonthlyOnly", { eg: igbceGroup })}
             </p>
           )}
         </fieldset>
 
-        <Field
-          label="Months at the customer (Einsatzmonate)"
-          htmlFor="bzm"
-          rule={BZ_CHEMIE_RULE}
-          hint="Used to pick the Branchenzuschlag step (Chemie): from 3, 5, 7, 9 and 15 months."
-        >
+        <Field label={t("settings.bzMonths")} htmlFor="bzm" rule={BZ_CHEMIE_RULE} hint={t("settings.bzMonthsHint")}>
           <input id="bzm" type="number" min="0" max="240" step="1" value={st.bzMonths} onChange={(e) => update({ bzMonths: Math.round(num(e.target.value)) })} />
         </Field>
-        <Field label="Branchenzuschlag entered as" htmlFor="bzmode" hint="Enter the % or the €/h exactly as on your payslip (Satz of the Branchenzuschlag line).">
+        <Field label={t("settings.bzMode")} htmlFor="bzmode" hint={t("settings.bzModeHint")}>
           <select id="bzmode" value={st.bzMode} onChange={(e) => update({ bzMode: e.target.value as Settings["bzMode"], bzEur: st.bzEur || rt.bz })}>
-            <option value="pct">percent of the base rate</option>
-            <option value="eur">€ per hour</option>
+            <option value="pct">{t("settings.bzModePct")}</option>
+            <option value="eur">{t("settings.bzModeEur")}</option>
           </select>
         </Field>
         {st.bzMode === "pct" ? (
-          <Field label="Branchenzuschlag (%)" htmlFor="bzp" hint={`= ${num2(rt.bz)} €/h → ${num2(rt.withBz)} €/h with base.`}>
+          <Field label={t("settings.bzPct")} htmlFor="bzp" hint={t("settings.bzPctHint", { bz: num2(rt.bz), withBz: num2(rt.withBz) })}>
             <div className="row">
               <input
                 id="bzp"
@@ -379,27 +368,23 @@ export function SettingsPage() {
                 onChange={(e) => update({ bzPct: num(e.target.value) })}
               />
               <label className="inline-label">
-                <input type="checkbox" checked={st.bzAuto} onChange={(e) => update({ bzAuto: e.target.checked })} /> from table
+                <input type="checkbox" checked={st.bzAuto} onChange={(e) => update({ bzAuto: e.target.checked })} /> {t("settings.bzFromTable")}
               </label>
             </div>
           </Field>
         ) : (
-          <Field label="Branchenzuschlag (€/h)" htmlFor="bze" hint={`= ${num2(rt.bzPct)} % of the base rate → ${num2(rt.withBz)} €/h with base.`}>
+          <Field label={t("settings.bzEur")} htmlFor="bze" hint={t("settings.bzEurHint", { pct: num2(rt.bzPct), withBz: num2(rt.withBz) })}>
             <input id="bze" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={st.bzEur} onChange={(e) => update({ bzEur: num(e.target.value) })} />
           </Field>
         )}
       </section>
 
       <section className="card stack">
-        <h3>Schedule, location & surcharges</h3>
-        <Field label="Weekly hours (contract)" htmlFor="wh" rule={WEEKLY_HOURS}>
+        <h3>{t("settings.scheduleTitle")}</h3>
+        <Field label={t("settings.weeklyHours")} htmlFor="wh" rule={WEEKLY_HOURS}>
           <input id="wh" type="number" min="1" max="60" step="0.5" value={st.weeklyHours} onChange={(e) => update({ weeklyHours: num(e.target.value) })} />
         </Field>
-        <Field
-          label="State of the workplace (Bundesland)"
-          htmlFor="region"
-          hint="Work location decides holidays, not your home address. Example: you live in Brandenburg but work in Berlin → choose Berlin."
-        >
+        <Field label={t("settings.regionLabel")} htmlFor="region" hint={t("settings.regionHint")}>
           <select id="region" value={st.region} onChange={(e) => update({ region: e.target.value as Settings["region"] })}>
             {REGIONS.map((r) => (
               <option key={r.id} value={r.id}>
@@ -408,80 +393,79 @@ export function SettingsPage() {
             ))}
           </select>
         </Field>
-        <Field label="Night window" htmlFor="ns" rule={NIGHT_WINDOW}>
+        <Field label={t("settings.nightWindow")} htmlFor="ns" rule={NIGHT_WINDOW}>
           <div className="row">
             <input id="ns" type="time" value={st.nightStart} onChange={(e) => e.target.value && update({ nightStart: e.target.value })} />
-            <span>to</span>
-            <input id="ne" type="time" aria-label="Night window end" value={st.nightEnd} onChange={(e) => e.target.value && update({ nightEnd: e.target.value })} />
+            <span>{t("settings.nightTo")}</span>
+            <input id="ne" type="time" aria-label={t("settings.nightEndAria")} value={st.nightEnd} onChange={(e) => e.target.value && update({ nightEnd: e.target.value })} />
           </div>
         </Field>
-        <Field label="Night surcharge (%)" htmlFor="np" rule={NIGHT_PCT} hint={`= ${num2(rt.surcharge.night)} €/h`}>
+        <Field label={t("settings.nightPct")} htmlFor="np" rule={NIGHT_PCT} hint={`= ${num2(rt.surcharge.night)} €/h`}>
           <input id="np" type="number" min="0" max="300" step="1" value={st.nightPct} onChange={(e) => update({ nightPct: num(e.target.value) })} />
         </Field>
-        <Field label="Sunday surcharge (%)" htmlFor="sp" rule={SUNDAY_PCT} hint={`= ${num2(rt.surcharge.sunday)} €/h`}>
+        <Field label={t("settings.sundayPct")} htmlFor="sp" rule={SUNDAY_PCT} hint={`= ${num2(rt.surcharge.sunday)} €/h`}>
           <input id="sp" type="number" min="0" max="300" step="1" value={st.sundayPct} onChange={(e) => update({ sundayPct: num(e.target.value) })} />
         </Field>
-        <Field label="Holiday surcharge (%)" htmlFor="hp" rule={HOLIDAY_PCT} hint={`= ${num2(rt.surcharge.holiday)} €/h`}>
+        <Field label={t("settings.holidayPct")} htmlFor="hp" rule={HOLIDAY_PCT} hint={`= ${num2(rt.surcharge.holiday)} €/h`}>
           <input id="hp" type="number" min="0" max="300" step="1" value={st.holidayPct} onChange={(e) => update({ holidayPct: num(e.target.value) })} />
         </Field>
-        <Field label="Overtime surcharge (%)" htmlFor="op" rule={OVERTIME_PCT} hint={`= ${num2(rt.overtime)} €/h`}>
+        <Field label={t("settings.overtimePct")} htmlFor="op" rule={OVERTIME_PCT} hint={`= ${num2(rt.overtime)} €/h`}>
           <input id="op" type="number" min="0" max="300" step="1" value={st.overtimePct} onChange={(e) => update({ overtimePct: num(e.target.value) })} />
         </Field>
       </section>
 
       <details className="card stack" data-testid="advanced-settings">
         <summary>
-          <strong>Advanced settings</strong> <span className="small muted">(AZK, rounding, holiday sync, OCR, reset)</span>
+          <strong>{t("settings.advancedSummary")}</strong> <span className="small muted">{t("settings.advancedHint")}</span>
         </summary>
         <div className="stack">
-          <Field label="Branchenzuschlag is paid on" htmlFor="bzh" rule={BZ_HOURS}>
+          <Field label={t("settings.bzHours")} htmlFor="bzh" rule={BZ_HOURS}>
             <select id="bzh" value={st.bzHours} onChange={(e) => update({ bzHours: e.target.value as Settings["bzHours"] })}>
-              <option value="paid">all paid hours (worked + Urlaub + AZK payout)</option>
-              <option value="base">base hours only</option>
+              <option value="paid">{t("settings.bzHoursPaid")}</option>
+              <option value="base">{t("settings.bzHoursBase")}</option>
             </select>
           </Field>
-          <Field label="Freizeitauszahlung (AZK payout) is paid at" htmlFor="azp" rule={AZK_PAYOUT_BASE}>
+          <Field label={t("settings.azkBase")} htmlFor="azp" rule={AZK_PAYOUT_BASE}>
             <select id="azp" value={st.azkPayoutBase} onChange={(e) => update({ azkPayoutBase: e.target.value as Settings["azkPayoutBase"] })}>
-              <option value="base">the base rate (BZ in the BZ line)</option>
-              <option value="base+bz">base + Branchenzuschlag</option>
+              <option value="base">{t("settings.azkBaseOnly")}</option>
+              <option value="base+bz">{t("settings.azkBaseCombined")}</option>
             </select>
           </Field>
-          <Field label="Base pay counts" htmlFor="bhm" rule={BASE_HOURS_MODE}>
+          <Field label={t("settings.baseHoursMode")} htmlFor="bhm" rule={BASE_HOURS_MODE}>
             <select id="bhm" value={st.baseHoursMode} onChange={(e) => update({ baseHoursMode: e.target.value as Settings["baseHoursMode"] })}>
-              <option value="worked">worked hours</option>
-              <option value="contract">contract hours (rest goes to the AZK)</option>
+              <option value="worked">{t("settings.baseHoursWorked")}</option>
+              <option value="contract">{t("settings.baseHoursContract")}</option>
             </select>
           </Field>
-          <Field label="Overtime starts above contract hours + (%)" htmlFor="ot" rule={OVERTIME_THRESHOLD_PCT}>
+          <Field label={t("settings.overtimeThreshold")} htmlFor="ot" rule={OVERTIME_THRESHOLD_PCT}>
             <input id="ot" type="number" min="0" max="100" step="1" value={st.overtimeThresholdPct} onChange={(e) => update({ overtimeThresholdPct: num(e.target.value) })} />
           </Field>
-          <Field label="When several surcharges apply" htmlFor="comb" rule={COMBINE_RULE}>
+          <Field label={t("settings.combine")} htmlFor="comb" rule={COMBINE_RULE}>
             <select id="comb" value={st.combine} onChange={(e) => update({ combine: e.target.value as Settings["combine"] })}>
-              <option value="highest">pay only the highest</option>
-              <option value="sum">add them up</option>
+              <option value="highest">{t("settings.combineHighest")}</option>
+              <option value="sum">{t("settings.combineSum")}</option>
             </select>
           </Field>
-          <Field label="Surcharges are calculated on" htmlFor="sb" rule={SURCHARGE_BASE}>
+          <Field label={t("settings.surchargeBase")} htmlFor="sb" rule={SURCHARGE_BASE}>
             <select id="sb" value={st.surchargeBase} onChange={(e) => update({ surchargeBase: e.target.value as Settings["surchargeBase"] })}>
-              <option value="base">base rate only</option>
-              <option value="base+bz">base + Branchenzuschlag</option>
+              <option value="base">{t("settings.baseOnly")}</option>
+              <option value="base+bz">{t("settings.basePlusBz")}</option>
             </select>
           </Field>
-          <Field label="Overtime surcharge is calculated on" htmlFor="ob" rule={OVERTIME_BASE}>
+          <Field label={t("settings.overtimeBase")} htmlFor="ob" rule={OVERTIME_BASE}>
             <select id="ob" value={st.overtimeBase} onChange={(e) => update({ overtimeBase: e.target.value as Settings["overtimeBase"] })}>
-              <option value="base">base rate only</option>
-              <option value="base+bz">base + Branchenzuschlag</option>
+              <option value="base">{t("settings.baseOnly")}</option>
+              <option value="base+bz">{t("settings.basePlusBz")}</option>
             </select>
           </Field>
-          <Field label="Rounding" htmlFor="sr" rule={SURCHARGE_ROUNDING}>
+          <Field label={t("settings.rounding")} htmlFor="sr" rule={SURCHARGE_ROUNDING}>
             <select id="sr" value={st.surchargeRounding} onChange={(e) => update({ surchargeRounding: e.target.value as Settings["surchargeRounding"] })}>
-              <option value="amount">round the amount only (hours × % × rate)</option>
-              <option value="rate">round the €/h first, then × hours</option>
+              <option value="amount">{t("settings.roundAmount")}</option>
+              <option value="rate">{t("settings.roundRate")}</option>
             </select>
           </Field>
           <label className="inline-label">
-            <input type="checkbox" checked={st.eveAsHoliday} onChange={(e) => update({ eveAsHoliday: e.target.checked })} /> 24.12. and 31.12. from 14:00 count as
-            holiday (MTV § 3.6)
+            <input type="checkbox" checked={st.eveAsHoliday} onChange={(e) => update({ eveAsHoliday: e.target.checked })} /> {t("settings.eveAsHoliday")}
           </label>
 
           {LOCAL_HOLIDAYS.filter((h) => h.region === st.region).map((h) => {
@@ -499,42 +483,38 @@ export function SettingsPage() {
                 htmlFor={`local-holiday-${h.id}`}
                 hint={
                   <>
-                    {h.area} Source: {h.source} (as of {h.asOf.replace(/(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1")}).
+                    {h.area} {h.source} ({h.asOf.replace(/(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1")}).
                   </>
                 }
               >
                 <label className="inline-label">
-                  <input id={`local-holiday-${h.id}`} type="checkbox" checked={on} onChange={(e) => toggle(e.target.checked)} /> Enable this local holiday
+                  <input id={`local-holiday-${h.id}`} type="checkbox" checked={on} onChange={(e) => toggle(e.target.checked)} /> {t("settings.localHolidayEnable")}
                 </label>
               </Field>
             );
           })}
           {LOCAL_HOLIDAYS.some((h) => h.region === st.region) ? (
-            <p className="small muted">These days are statutory only in part of the state. Enable them if your workplace is in the listed area.</p>
+            <p className="small muted">{t("settings.localHolidaySome")}</p>
           ) : (
-            <p className="small muted">This state has no optional local holidays in the list.</p>
+            <p className="small muted">{t("settings.localHolidayNone")}</p>
           )}
 
-          <Field
-            label="Fetch holidays online (OpenHolidays)"
-            htmlFor="holiday-fetch"
-            hint={`Off by default. When on, the app asks ${OPEN_HOLIDAYS_ORIGIN} for the public holidays of the workplace state: only the country, the state code and the year are sent, no shifts, wages or payslips. The built-in list stays as the offline fallback, and a fetched year is saved in this browser.`}
-          >
+          <Field label={t("settings.holidayFetch")} htmlFor="holiday-fetch" hint={t("settings.holidayFetchHint", { origin: OPEN_HOLIDAYS_ORIGIN })}>
             <label className="inline-label">
-              <input id="holiday-fetch" type="checkbox" checked={st.holidayFetch} onChange={(e) => update({ holidayFetch: e.target.checked })} /> Fetch holidays
+              <input id="holiday-fetch" type="checkbox" checked={st.holidayFetch} onChange={(e) => update({ holidayFetch: e.target.checked })} /> {t("settings.holidayFetchToggle")}
             </label>
           </Field>
           {st.holidayFetch && (
             <>
-              <Field label="List that is used" htmlFor="holiday-source" hint="The fetched list never replaces the built-in rules on its own. Choose it here if you prefer it where the two differ.">
+              <Field label={t("settings.holidaySource")} htmlFor="holiday-source" hint={t("settings.holidaySourceHint")}>
                 <select id="holiday-source" value={st.holidaySource} onChange={(e) => update({ holidaySource: e.target.value as Settings["holidaySource"] })}>
-                  <option value="builtin">built-in list (default)</option>
-                  <option value="openholidays">OpenHolidays (fetched)</option>
+                  <option value="builtin">{t("settings.holidaySourceBuiltin")}</option>
+                  <option value="openholidays">{t("settings.holidaySourceOpen")}</option>
                 </select>
               </Field>
               {sync.status === "loading" && (
                 <p className="small muted" role="status">
-                  Fetching holidays…
+                  {t("settings.holidayLoading")}
                 </p>
               )}
               {sync.note && (
@@ -544,16 +524,16 @@ export function SettingsPage() {
               )}
               {sync.status === "ok" && sync.diffs.length === 0 && (
                 <p className="small muted" role="status">
-                  The fetched list matches the built-in list.
+                  {t("settings.holidayMatches")}
                 </p>
               )}
               {sync.diffs.map((d) => (
                 <div key={d.year} className="small" data-testid="holiday-diff">
-                  <strong>Differences in {d.year}</strong>
+                  <strong>{t("settings.holidayDiffs", { year: d.year })}</strong>
                   <ul>
                     {d.items.map((i) => (
                       <li key={i.date + i.only}>
-                        {i.date.replace(/(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1")} {i.name}: only in the {i.only} list
+                        {i.date.replace(/(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1")} {i.name}: {t("settings.holidayOnlyIn", { only: i.only })}
                       </li>
                     ))}
                   </ul>
@@ -562,15 +542,17 @@ export function SettingsPage() {
             </>
           )}
 
-          <Field label="Tolerance (€)" htmlFor="tol" hint="Differences up to this amount are not highlighted.">
+          <Field label={t("settings.tolerance")} htmlFor="tol" hint={t("settings.toleranceHint")}>
             <input id="tol" type="number" min="0" max="100" step="0.01" value={st.tolerance} onChange={(e) => update({ tolerance: num(e.target.value) })} />
           </Field>
 
-          <div className="stack" aria-label="Text recognition">
-            <strong>Scans and photos (text recognition)</strong>
+          <div className="stack" aria-label={t("settings.ocrTitle")}>
+            <strong>{t("settings.ocrTitle")}</strong>
             <p className="small muted">
-              PDFs with a text layer are read directly. Scans and photos are read on this device with {OCR_CONFIG.engines.tesseract.name} (about{" "}
-              {OCR_CONFIG.engines.tesseract.downloadMB.toLocaleString("de-DE")} MB from this site on first use). Nothing is uploaded.
+              {t("settings.ocrDesc", {
+                engine: OCR_CONFIG.engines.tesseract.name,
+                mb: OCR_CONFIG.engines.tesseract.downloadMB.toLocaleString("de-DE"),
+              })}
             </p>
             <label className="inline-label">
               <input
@@ -581,7 +563,10 @@ export function SettingsPage() {
                   if (
                     on &&
                     !window.confirm(
-                      `Experimental: ${OCR_CONFIG.engines.graniteDocling.name}. It needs WebGPU and downloads about ${OCR_CONFIG.engines.graniteDocling.downloadMB} MB once (kept by the browser). Your payslip still never leaves this device. Switch it on?`,
+                      t("settings.ocrVlmConfirm", {
+                        engine: OCR_CONFIG.engines.graniteDocling.name,
+                        mb: OCR_CONFIG.engines.graniteDocling.downloadMB,
+                      }),
                     )
                   )
                     return;
@@ -589,19 +574,16 @@ export function SettingsPage() {
                 }}
               />{" "}
               <span>
-                Use the document AI model first <span className="badge badge--amber">experimental</span> (about {OCR_CONFIG.engines.graniteDocling.downloadMB} MB, needs
-                WebGPU)
+                {t("settings.ocrVlmLabel")} <span className="badge badge--amber">{t("settings.ocrExperimental")}</span>{" "}
+                {t("settings.ocrVlmMeta", { mb: OCR_CONFIG.engines.graniteDocling.downloadMB })}
               </span>
             </label>
-            <p className="small muted">
-              Preview: the model run is not finished in this version, so the app falls back to {OCR_CONFIG.engines.tesseract.name} and nothing is downloaded yet. The
-              import always shows which engine read the payslip.
-            </p>
+            <p className="small muted">{t("settings.ocrVlmPreview", { engine: OCR_CONFIG.engines.tesseract.name })}</p>
           </div>
 
           <div>
-            <button type="button" className="btn btn--danger" onClick={() => confirm("Reset all settings to the defaults?") && setSettings(defaultSettings(today))}>
-              Reset settings to defaults
+            <button type="button" className="btn btn--danger" onClick={() => confirm(t("settings.resetConfirm")) && setSettings(defaultSettings(today))}>
+              {t("settings.resetBtn")}
             </button>
           </div>
         </div>

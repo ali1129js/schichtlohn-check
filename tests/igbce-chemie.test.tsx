@@ -14,6 +14,7 @@ import {
   igbceChemieRate,
   igbceChemieTable,
 } from "@/rules/defaults";
+import { I18nProvider } from "@/i18n";
 import { DataProvider } from "@/state/DataContext";
 import type { HolidaySyncState } from "@/state/HolidaySync";
 import { settings } from "./helpers";
@@ -84,9 +85,9 @@ describe("IGBCE Chemie Berlin West 2027 pay table", () => {
     const kv = setupStorage({ eg: "1", baseRate: 15.33 });
 
     render(
-      <DataProvider>
+      <I18nProvider initialLocale="en"><DataProvider>
         <SettingsPage />
-      </DataProvider>,
+      </DataProvider></I18nProvider>,
     );
 
     const egSelect = screen.getByLabelText("Entgeltgruppe (IGBCE)") as HTMLSelectElement;
@@ -131,9 +132,9 @@ describe("IGBCE Chemie Berlin West 2027 pay table", () => {
     setupStorage();
 
     render(
-      <DataProvider>
+      <I18nProvider initialLocale="en"><DataProvider>
         <DataPage month="2027-01" />
-      </DataProvider>,
+      </DataProvider></I18nProvider>,
     );
 
     const section = screen.getByRole("region", { name: /IGBCE Chemie Berlin West pay table/i });

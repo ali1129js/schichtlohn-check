@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useI18n } from "@/i18n";
 import { CATEGORY_OPTIONS, isCategoryId } from "@/import/categories";
 import { CONFIDENCE_LABEL, parsePayslipLines, SUMMARY_LABEL, type Confidence, type SummaryField } from "@/import/parser";
 import { PdfImportError } from "@/import/pdfText";
@@ -31,6 +32,7 @@ interface Props {
 const SHOWN_ONLY: SummaryField[] = ["steuerbrutto", "svbrutto", "steuerAbzuege", "svAbzuege", "nettoAbzuege", "gesStunden", "stundenlohn"];
 
 export function PdfImport({ month, current, onApply, labelMap = {}, onLabelMap, vlmOptIn = false }: Props) {
+  const { t } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,9 +118,9 @@ export function PdfImport({ month, current, onApply, labelMap = {}, onLabelMap, 
   return (
     <section className="card stack" aria-label="Import payslip">
       <div>
-        <h3>Import payslip (PDF or photo)</h3>
+        <h3>{t("import.title")}</h3>
         <p className="privacy-inline">
-          <strong>Processed 100 % in your browser.</strong> The file is read on this device and never uploaded. The only downloads are the app's own OCR files, from this site, when a scan needs them.
+          <strong>{t("import.browserOnlyStrong")}</strong> {t("import.browserOnlyRest")}
         </p>
       </div>
       <div
@@ -139,7 +141,7 @@ export function PdfImport({ month, current, onApply, labelMap = {}, onLabelMap, 
         </p>
         <div className="row">
           <label className="btn btn--primary file-btn">
-            Choose file…
+            {t("import.pickFile")}
             <input
               ref={fileRef}
               type="file"
@@ -150,7 +152,7 @@ export function PdfImport({ month, current, onApply, labelMap = {}, onLabelMap, 
             />
           </label>
           <button type="button" className="btn" disabled={busy} onClick={onSample}>
-            Try sample
+            {t("import.trySample")}
           </button>
           {busy && !steps.length && (
             <span className="muted" role="status">

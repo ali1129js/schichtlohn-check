@@ -7,6 +7,7 @@ import { inferSettingsFromPayslip } from "@/lib/settingsFromPayslip";
 import { DATA_KEY, loadData, memoryKV } from "@/lib/storage";
 import type { AppData, Settings } from "@/lib/model";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { I18nProvider } from "@/i18n";
 import { DataProvider } from "@/state/DataContext";
 import type { HolidaySyncState } from "@/state/HolidaySync";
 import { settings } from "./helpers";
@@ -154,9 +155,9 @@ describe("SettingsPage: Basic vs Advanced and Setup from payslip", () => {
     });
 
     render(
-      <DataProvider>
+      <I18nProvider initialLocale="en"><DataProvider>
         <SettingsPage />
-      </DataProvider>,
+      </DataProvider></I18nProvider>,
     );
 
     const advanced = screen.getByTestId("advanced-settings") as HTMLDetailsElement;

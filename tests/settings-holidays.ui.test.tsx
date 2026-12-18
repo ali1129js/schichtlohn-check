@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { DATA_KEY, memoryKV } from "@/lib/storage";
 import type { AppData, Settings } from "@/lib/model";
+import { I18nProvider } from "@/i18n";
 import { DataProvider } from "@/state/DataContext";
 import type { HolidaySyncState } from "@/state/HolidaySync";
 import { settings } from "./helpers";
@@ -29,9 +30,9 @@ function renderSettings(over: Partial<Settings> = {}) {
   const kv = memoryKV({ [DATA_KEY]: JSON.stringify(data) });
   Object.assign(globalThis, { localStorage: { ...kv, removeItem: (k: string) => delete kv.data[k] } });
   return render(
-    <DataProvider>
+    <I18nProvider initialLocale="en"><DataProvider>
       <SettingsPage />
-    </DataProvider>,
+    </DataProvider></I18nProvider>,
   );
 }
 
