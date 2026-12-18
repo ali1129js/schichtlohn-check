@@ -1,5 +1,5 @@
 import { OCR_CONFIG } from "@/ocr/config";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { RuleBadge } from "@/components/RuleBadge";
 import { rates } from "@/lib/calc";
 import { num2, todayISO } from "@/lib/format";
@@ -18,6 +18,11 @@ import {
   ENTGELTGRUPPEN,
   ETV_RULE,
   etvRate,
+  IGBCE_CHEMIE_GROUPS,
+  IGBCE_CHEMIE_RULE,
+  igbceChemieStepLabel,
+  igbceChemieTable,
+  type IgbceChemieGroup,
   HOLIDAY_PCT,
   NIGHT_PCT,
   NIGHT_WINDOW,
@@ -59,6 +64,11 @@ export function SettingsPage() {
   const num = (v: string) => (v === "" ? NaN : Number(v));
   const rt = rates(st);
   const tableRate = st.eg === "custom" ? null : etvRate(st.eg, today);
+  const igbceTable = igbceChemieTable(today);
+  const [igbceGroup, setIgbceGroup] = useState<IgbceChemieGroup>("1");
+  const [igbceYears, setIgbceYears] = useState<number>(0);
+  const igbceSteps = igbceTable.groups[igbceGroup];
+  const igbceStep = igbceSteps.find((s) => s.fromYears === igbceYears) ?? igbceSteps[0]!;
 
   return (
     <>
@@ -108,6 +118,86 @@ export function SettingsPage() {
         >
           <input id="base" type="number" step="0.01" min="0" inputMode="decimal" value={st.baseRate} onChange={(e) => update({ baseRate: num(e.target.value) })} />
         </Field>
+        <fieldset className="line-fields stack">
+          <legend>
+            IGBCE Chemie Berlin West (ab {igbceTable.validFrom.split("-").reverse().join(".")}){" "}
+            <RuleBadge rule={IGBCE_CHEMIE_RULE} compact />
+          </legend>
+          <p className="small muted">
+            Pick an Entgeltgruppe and Tätigkeitsjahre step from the public IGBCE Chemie Berlin West table
+            {igbceTable.increasePct ? ` (+${igbceTable.increasePct.toLocaleString("de-DE")} %)` : ""}.
+          </p>
+          <div className="row">
+            <div className="field">
+              <label htmlFor="igbce-eg">Entgeltgruppe (IGBCE)</label>
+              <select
+                id="igbce-eg"
+                value={igbceGroup}
+                onChange={(e) => {
+                  const nextGroup = e.target.value as IgbceChemieGroup;
+                  setIgbceGroup(nextGroup);
+                  const nextSteps = igbceTable.groups[nextGroup];
+                  if (!nextSteps.some((s) => s.fromYears === igbceYears)) {
+                    setIgbceYears(nextSteps[0]!.fromYears);
+                  }
+                }}
+              >
+                {IGBCE_CHEMIE_GROUPS.map((g) => {
+                  const first = igbceTable.groups[g][0]!;
+                  const multi = igbceTable.groups[g].length > 1;
+                  const summary =
+                    first.hourly !== undefined
+                      ? `${multi ? "from " : ""}${num2(first.hourly)} €/h`
+                      : `${multi ? "from " : ""}${first.monthly.toLocaleString("de-DE")} €/mo`;
+                  return (
+                    <option key={g} value={g}>
+                      EG {g} · {summary}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="igbce-step">Tätigkeitsjahre</label>
+              <select
+                id="igbce-step"
+                value={igbceStep.fromYears}
+                disabled={igbceSteps.length <= 1}
+                onChange={(e) => setIgbceYears(Number(e.target.value))}
+              >
+                {igbceSteps.map((s) => (
+                  <option key={s.fromYears} value={s.fromYears}>
+                    {igbceChemieStepLabel(s.fromYears, igbceSteps.length)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {igbceStep.hourly !== undefined ? (
+            <div className="stack">
+              <div className="row">
+                <span className="small">
+                  <strong>{igbceStep.monthly.toLocaleString("de-DE")} €/month</strong> · <strong>{num2(igbceStep.hourly)} €/h</strong>
+                </span>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => update({ eg: "custom", baseRate: igbceStep.hourly! })}
+                >
+                  Use {num2(igbceStep.hourly)} €/h as base rate
+                </button>
+              </div>
+              <p className="small muted">
+                Sets Entgeltgruppe to Custom rate and fills Base hourly rate. If you are not paid a Zeitarbeit Branchenzuschlag, set Branchenzuschlag to 0 %.
+              </p>
+            </div>
+          ) : (
+            <p className="small muted" role="note">
+              <strong>{igbceStep.monthly.toLocaleString("de-DE")} €/month</strong> (monthly salary only). The official IGBCE sheet lists no hourly rate for EG{" "}
+              {igbceGroup}; enter your contractual hourly rate manually in Base hourly rate above.
+            </p>
+          )}
+        </fieldset>
         <Field
           label="Months at the customer (Einsatzmonate)"
           htmlFor="bzm"

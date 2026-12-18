@@ -3,8 +3,19 @@ import { PrivacyNote } from "@/components/AppShell";
 import { RuleBadge, RuleNote } from "@/components/RuleBadge";
 import { HOLIDAY_NOTE, holidays, regionLabel } from "@/lib/holidays";
 import { exportJson, importJson } from "@/lib/storage";
-import { ALL_RULES } from "@/rules/defaults";
+import { num2 } from "@/lib/format";
+import { ALL_RULES, IGBCE_CHEMIE_GROUPS, IGBCE_CHEMIE_RULE, IGBCE_CHEMIE_TABLES, type IgbceChemieStep } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
+
+function formatIgbceCell(step: IgbceChemieStep | undefined) {
+  if (!step) return <span className="muted">-</span>;
+  return (
+    <>
+      <div>{step.monthly.toLocaleString("de-DE")} €</div>
+      {step.hourly !== undefined && <div className="small muted">{num2(step.hourly)} €/h</div>}
+    </>
+  );
+}
 
 export function DataPage({ month }: { month: string }) {
   const { data, replaceAll } = useData();
@@ -74,6 +85,55 @@ export function DataPage({ month }: { month: string }) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="card stack" aria-label="IGBCE Chemie Berlin West pay table">
+        <div className="row">
+          <h3>IGBCE Chemie Berlin West</h3>
+          <RuleBadge rule={IGBCE_CHEMIE_RULE} />
+        </div>
+        <RuleNote rule={IGBCE_CHEMIE_RULE} />
+        {IGBCE_CHEMIE_TABLES.map((table) => (
+          <div key={table.validFrom} className="stack">
+            <p className="small">
+              <strong>
+                Valid from {table.validFrom.split("-").reverse().join(".")}
+                {table.increasePct ? ` (+${table.increasePct.toLocaleString("de-DE")} %)` : ""}
+              </strong>
+            </p>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">EG</th>
+                    <th scope="col">Anfangssatz / Flat</th>
+                    <th scope="col">nach 2 J.</th>
+                    <th scope="col">nach 3 J.</th>
+                    <th scope="col">nach 4 J.</th>
+                    <th scope="col">nach 6 J.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {IGBCE_CHEMIE_GROUPS.map((g) => {
+                    const steps = table.groups[g];
+                    const byYears = new Map(steps.map((s) => [s.fromYears, s]));
+                    return (
+                      <tr key={g}>
+                        <th scope="row">EG {g}</th>
+                        <td>{formatIgbceCell(byYears.get(0))}</td>
+                        <td>{formatIgbceCell(byYears.get(2))}</td>
+                        <td>{formatIgbceCell(byYears.get(3))}</td>
+                        <td>{formatIgbceCell(byYears.get(4))}</td>
+                        <td>{formatIgbceCell(byYears.get(6))}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="small muted">Monthly pay (€/month) and hourly rate (€/h) where published (EG 1-8). EG 9-13 list monthly pay only.</p>
+          </div>
+        ))}
       </section>
 
       <section className="card stack">

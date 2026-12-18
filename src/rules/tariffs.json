@@ -14,15 +14,15 @@
         "validTo": "2026-08-31",
         "rates": {
           "1": 14.96,
-          "2a": 15.29,
-          "2b": 15.69,
           "3": 16.69,
           "4": 17.65,
           "5": 19.78,
           "6": 21.97,
           "7": 25.56,
           "8": 27.36,
-          "9": 28.7
+          "9": 28.7,
+          "2a": 15.29,
+          "2b": 15.69
         }
       },
       {
@@ -30,15 +30,15 @@
         "validTo": "2027-03-31",
         "rates": {
           "1": 15.33,
-          "2a": 15.67,
-          "2b": 16.08,
           "3": 17.11,
           "4": 18.09,
           "5": 20.27,
           "6": 22.52,
           "7": 26.2,
           "8": 28.04,
-          "9": 29.42
+          "9": 29.42,
+          "2a": 15.67,
+          "2b": 16.08
         }
       },
       {
@@ -46,15 +46,15 @@
         "validTo": null,
         "rates": {
           "1": 15.87,
-          "2a": 16.22,
-          "2b": 16.64,
           "3": 17.71,
           "4": 18.72,
           "5": 20.98,
           "6": 23.31,
           "7": 27.12,
           "8": 29.02,
-          "9": 30.45
+          "9": 30.45,
+          "2a": 16.22,
+          "2b": 16.64
         }
       }
     ]
@@ -114,6 +114,213 @@
           "EG1-2b": 67,
           "EG3-5": 45,
           "EG6-9": 24
+        }
+      }
+    ]
+  },
+  "igbceChemieBerlinWest": {
+    "label": "Entgelttabelle IGBCE Chemie Berlin West (Tarifrunde Chemie 2026)",
+    "source": "IGBCE Tarifrunde Chemie 2026, Berlin West (+2,1 %, Entgeltsätze ab 01.01.2027)",
+    "sourceUrl": "",
+    "asOf": "2026-12-18",
+    "verified": true,
+    "kind": "exact",
+    "note": "Regional union pay table for Berlin West, valid from 01.01.2027 (+2.1 %). EG 1-4 and EG 13 have flat rates; EG 5-12 step by Tätigkeitsjahre in the group. EG 1-8 list monthly and hourly rates; EG 9-13 list monthly rates only.",
+    "tables": [
+      {
+        "validFrom": "2027-01-01",
+        "validTo": null,
+        "increasePct": 2.1,
+        "groups": {
+          "1": [
+            {
+              "fromYears": 0,
+              "monthly": 3159,
+              "hourly": 19.36
+            }
+          ],
+          "2": [
+            {
+              "fromYears": 0,
+              "monthly": 3317,
+              "hourly": 20.33
+            }
+          ],
+          "3": [
+            {
+              "fromYears": 0,
+              "monthly": 3412,
+              "hourly": 20.92
+            }
+          ],
+          "4": [
+            {
+              "fromYears": 0,
+              "monthly": 3475,
+              "hourly": 21.3
+            }
+          ],
+          "5": [
+            {
+              "fromYears": 0,
+              "monthly": 3538,
+              "hourly": 21.69
+            },
+            {
+              "fromYears": 3,
+              "monthly": 3626,
+              "hourly": 22.23
+            },
+            {
+              "fromYears": 6,
+              "monthly": 3715,
+              "hourly": 22.77
+            }
+          ],
+          "6": [
+            {
+              "fromYears": 0,
+              "monthly": 3664,
+              "hourly": 22.46
+            },
+            {
+              "fromYears": 2,
+              "monthly": 3884,
+              "hourly": 23.81
+            },
+            {
+              "fromYears": 4,
+              "monthly": 4067,
+              "hourly": 24.93
+            },
+            {
+              "fromYears": 6,
+              "monthly": 4250,
+              "hourly": 26.05
+            }
+          ],
+          "7": [
+            {
+              "fromYears": 0,
+              "monthly": 3791,
+              "hourly": 23.24
+            },
+            {
+              "fromYears": 2,
+              "monthly": 4018,
+              "hourly": 24.63
+            },
+            {
+              "fromYears": 4,
+              "monthly": 4246,
+              "hourly": 26.03
+            },
+            {
+              "fromYears": 6,
+              "monthly": 4473,
+              "hourly": 27.42
+            }
+          ],
+          "8": [
+            {
+              "fromYears": 0,
+              "monthly": 3917,
+              "hourly": 24.01
+            },
+            {
+              "fromYears": 2,
+              "monthly": 4152,
+              "hourly": 25.45
+            },
+            {
+              "fromYears": 4,
+              "monthly": 4426,
+              "hourly": 27.13
+            },
+            {
+              "fromYears": 6,
+              "monthly": 4700,
+              "hourly": 28.81
+            }
+          ],
+          "9": [
+            {
+              "fromYears": 0,
+              "monthly": 3740
+            },
+            {
+              "fromYears": 2,
+              "monthly": 4094
+            },
+            {
+              "fromYears": 4,
+              "monthly": 4498
+            },
+            {
+              "fromYears": 6,
+              "monthly": 5054
+            }
+          ],
+          "10": [
+            {
+              "fromYears": 0,
+              "monthly": 4201
+            },
+            {
+              "fromYears": 2,
+              "monthly": 4588
+            },
+            {
+              "fromYears": 4,
+              "monthly": 5030
+            },
+            {
+              "fromYears": 6,
+              "monthly": 5528
+            }
+          ],
+          "11": [
+            {
+              "fromYears": 0,
+              "monthly": 4682
+            },
+            {
+              "fromYears": 2,
+              "monthly": 5102
+            },
+            {
+              "fromYears": 4,
+              "monthly": 5462
+            },
+            {
+              "fromYears": 6,
+              "monthly": 6002
+            }
+          ],
+          "12": [
+            {
+              "fromYears": 0,
+              "monthly": 5051
+            },
+            {
+              "fromYears": 2,
+              "monthly": 5505
+            },
+            {
+              "fromYears": 4,
+              "monthly": 5958
+            },
+            {
+              "fromYears": 6,
+              "monthly": 6476
+            }
+          ],
+          "13": [
+            {
+              "fromYears": 0,
+              "monthly": 6950
+            }
+          ]
         }
       }
     ]

@@ -51,6 +51,9 @@ export const SRC = {
 export const ENTGELTGRUPPEN = ["1", "2a", "2b", "3", "4", "5", "6", "7", "8", "9"] as const;
 export type Entgeltgruppe = (typeof ENTGELTGRUPPEN)[number];
 
+export const IGBCE_CHEMIE_GROUPS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"] as const;
+export type IgbceChemieGroup = (typeof IGBCE_CHEMIE_GROUPS)[number];
+
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const RuleMeta = {
   label: z.string().min(1),
@@ -73,6 +76,30 @@ const TariffsSchema = z.object({
   bzChemie: z.object({
     ...RuleMeta,
     steps: z.array(z.object({ fromMonths: z.number().int().min(0), pct: z.record(z.enum(["EG1-2b", "EG3-5", "EG6-9"]), Pct) })).min(1),
+  }),
+  igbceChemieBerlinWest: z.object({
+    ...RuleMeta,
+    tables: z
+      .array(
+        z.object({
+          validFrom: IsoDate,
+          validTo: IsoDate.nullable(),
+          increasePct: z.number().min(0).max(100).optional(),
+          groups: z.record(
+            z.enum(IGBCE_CHEMIE_GROUPS),
+            z
+              .array(
+                z.object({
+                  fromYears: z.number().int().min(0),
+                  monthly: z.number().positive().max(100000),
+                  hourly: z.number().positive().max(500).optional(),
+                }),
+              )
+              .min(1),
+          ),
+        }),
+      )
+      .min(1),
   }),
 });
 const S3bSchema = z.object({
@@ -135,6 +162,52 @@ export function bzPercentFor(eg: Entgeltgruppe, monthsOfAssignment: number): num
   let pct = BZ_CHEMIE_STEPS[0]!.pct[g];
   for (const s of BZ_CHEMIE_STEPS) if (monthsOfAssignment >= s.fromMonths) pct = s.pct[g];
   return pct;
+}
+
+// ---------------------------------------------------------------- IGBCE Chemie Berlin West
+
+export interface IgbceChemieStep {
+  fromYears: number;
+  monthly: number;
+  hourly?: number;
+}
+
+export interface IgbceChemieTable {
+  validFrom: string;
+  validTo: string | null;
+  increasePct?: number;
+  groups: Record<IgbceChemieGroup, IgbceChemieStep[]>;
+}
+
+export const IGBCE_CHEMIE_TABLES: IgbceChemieTable[] = TARIFFS.igbceChemieBerlinWest.tables;
+
+const { tables: _igbceTables, ...igbceMeta } = TARIFFS.igbceChemieBerlinWest;
+export const IGBCE_CHEMIE_RULE: RuleValue<typeof IGBCE_CHEMIE_TABLES> = { ...igbceMeta, value: IGBCE_CHEMIE_TABLES };
+
+/** Returns the table valid on isoDate, or the next upcoming / latest table if outside the listed ranges. */
+export function igbceChemieTable(isoDate?: string): IgbceChemieTable {
+  if (isoDate) {
+    const active = IGBCE_CHEMIE_TABLES.find((t) => t.validFrom <= isoDate && (t.validTo === null || isoDate <= t.validTo));
+    if (active) return active;
+    const upcoming = IGBCE_CHEMIE_TABLES.find((t) => t.validFrom > isoDate);
+    if (upcoming) return upcoming;
+  }
+  return IGBCE_CHEMIE_TABLES[IGBCE_CHEMIE_TABLES.length - 1]!;
+}
+
+export function igbceChemieStepLabel(fromYears: number, stepCount: number): string {
+  if (stepCount <= 1) return "Tarifentgelt (flat)";
+  if (fromYears === 0) return "Anfangssatz";
+  return `nach ${fromYears} Jahren`;
+}
+
+export function igbceChemieRate(group: IgbceChemieGroup, yearsInGroup: number, isoDate?: string): IgbceChemieStep {
+  const steps = [...igbceChemieTable(isoDate).groups[group]].sort((a, b) => a.fromYears - b.fromYears);
+  let chosen = steps[0]!;
+  for (const s of steps) {
+    if (yearsInGroup >= s.fromYears) chosen = s;
+  }
+  return chosen;
 }
 
 // ---------------------------------------------------------------- working time and surcharges (MTV DGB/GVP)
@@ -306,6 +379,7 @@ export const SHIFT_PRESETS_NOTE = "Shift times are editable presets, not tariff 
 export const ALL_RULES: RuleValue<unknown>[] = [
   ETV_RULE,
   BZ_CHEMIE_RULE,
+  IGBCE_CHEMIE_RULE,
   WEEKLY_HOURS,
   NIGHT_WINDOW,
   NIGHT_PCT,
