@@ -13,7 +13,7 @@ import type { HolidaySyncState } from "@/state/HolidaySync";
 import { settings } from "./helpers";
 
 vi.mock("@/state/HolidaySync", () => ({
-  useHolidaySync: (): HolidaySyncState => ({ status: "off", note: null, diffs: [] }),
+  useHolidaySync: (): HolidaySyncState => ({ status: "off", note: null, diffs: [], lastFetched: null, refetch: () => {} }),
 }));
 
 const mockImport = vi.hoisted(() => ({ fn: vi.fn() }));

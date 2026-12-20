@@ -145,6 +145,8 @@ export interface YearResult {
   year: number;
   remote: Holiday[] | null;
   origin: "network" | "cache" | "none";
+  /** ISO date (YYYY-MM-DD) when this year was saved in the cache, if cached or just fetched */
+  savedOn?: string;
   /** why the network was not used, when it was asked */
   error?: string;
 }
@@ -156,25 +158,26 @@ export async function loadYears(
   today: string,
   fetchImpl: typeof fetch = fetch,
   timeoutMs = FETCH_TIMEOUT_MS,
-  isCancelled: () => boolean = () => false
+  isCancelled: () => boolean = () => false,
+  force = false
 ): Promise<YearResult[]> {
   let cache = loadCache(kv);
   const out: YearResult[] = [];
   for (const year of years) {
     if (isCancelled()) break;
     const hit = cachedYear(cache, region, year);
-    if (hit && !isStale(hit.savedOn, today)) {
-      out.push({ year, remote: hit.holidays, origin: "cache" });
+    if (!force && hit && !isStale(hit.savedOn, today)) {
+      out.push({ year, remote: hit.holidays, origin: "cache", savedOn: hit.savedOn });
       continue;
     }
     try {
       const list = await fetchRemoteHolidays(region, year, fetchImpl, timeoutMs);
       cache = putCachedYear(kv, cache, region, year, list, today);
-      out.push({ year, remote: list, origin: "network" });
+      out.push({ year, remote: list, origin: "network", savedOn: today });
     } catch (e) {
       const error = e instanceof Error ? e.message : "failed";
       // an old cached copy is better than nothing while offline
-      out.push(hit ? { year, remote: hit.holidays, origin: "cache", error } : { year, remote: null, origin: "none", error });
+      out.push(hit ? { year, remote: hit.holidays, origin: "cache", savedOn: hit.savedOn, error } : { year, remote: null, origin: "none", error });
     }
   }
   return out;

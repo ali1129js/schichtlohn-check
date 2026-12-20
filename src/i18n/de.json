@@ -216,6 +216,8 @@
   "settings.holidaySourceBuiltin": "eingebaute Liste (Standard)",
   "settings.holidaySourceOpen": "OpenHolidays (abgerufen)",
   "settings.holidayLoading": "Rufe Feiertage ab…",
+  "settings.holidayLastFetched": "Zuletzt abgerufen: {date}",
+  "settings.holidayFetchAgain": "Erneut abrufen",
   "settings.holidayMatches": "Die abgerufene Liste stimmt mit der eingebauten Liste überein.",
   "settings.holidayDiffs": "Unterschiede in {year}",
   "settings.holidayOnlyIn": "nur in der {only}-Liste",

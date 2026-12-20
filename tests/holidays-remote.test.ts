@@ -112,6 +112,35 @@ describe("cache and loading", () => {
     kv.setItem(HOLIDAY_CACHE_KEY, "{not json");
     expect(loadCache(kv).entries).toEqual({});
   });
+
+  it("force=true bypasses the 30-day cache age check and updates savedOn", async () => {
+    const kv = memKV();
+    const f = vi.fn(() => ok(answerFor("BE", 2026)));
+    await loadYears("BE", [2026], kv, "2026-12-16", f as unknown as typeof fetch);
+    expect(f).toHaveBeenCalledTimes(1);
+    const forced = await loadYears("BE", [2026], kv, "2026-12-20", f as unknown as typeof fetch, undefined, undefined, true);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(forced[0]).toMatchObject({ origin: "network", savedOn: "2026-12-20" });
+    expect(JSON.parse(kv.m.get(HOLIDAY_CACHE_KEY)!)).toMatchObject({ version: 1, entries: { "BE-2026": { savedOn: "2026-12-20" } } });
+  });
+
+  it("force=true keeps the cached copy and savedOn when the network fails", async () => {
+    const kv = memKV();
+    await loadYears("BE", [2026], kv, "2026-12-16", (() => ok(answerFor("BE", 2026))) as unknown as typeof fetch);
+    const failed = await loadYears(
+      "BE",
+      [2026],
+      kv,
+      "2026-12-20",
+      (() => Promise.reject(new TypeError("offline"))) as unknown as typeof fetch,
+      undefined,
+      undefined,
+      true,
+    );
+    expect(failed[0]).toMatchObject({ origin: "cache", savedOn: "2026-12-16", error: "offline" });
+    expect(failed[0]!.remote).toHaveLength(10);
+    expect(JSON.parse(kv.m.get(HOLIDAY_CACHE_KEY)!)).toMatchObject({ version: 1, entries: { "BE-2026": { savedOn: "2026-12-16" } } });
+  });
 });
 
 describe("differences and the active source", () => {

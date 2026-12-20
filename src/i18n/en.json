@@ -216,6 +216,8 @@
   "settings.holidaySourceBuiltin": "built-in list (default)",
   "settings.holidaySourceOpen": "OpenHolidays (fetched)",
   "settings.holidayLoading": "Fetching holidays…",
+  "settings.holidayLastFetched": "Last fetched: {date}",
+  "settings.holidayFetchAgain": "Fetch again",
   "settings.holidayMatches": "The fetched list matches the built-in list.",
   "settings.holidayDiffs": "Differences in {year}",
   "settings.holidayOnlyIn": "only in the {only} list",

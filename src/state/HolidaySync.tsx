@@ -1,7 +1,7 @@
-import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { todayISO } from "@/lib/format";
 import { clearHolidayOverrides, setHolidayOverride } from "@/lib/holidays";
-import { diffHolidays, loadYears, type HolidayDiff } from "@/lib/holidays-remote";
+import { cachedYear, diffHolidays, loadCache, loadYears, type HolidayDiff } from "@/lib/holidays-remote";
 import { browserKV } from "@/lib/storage";
 import { useData } from "./DataContext";
 
@@ -10,8 +10,13 @@ export interface HolidaySyncState {
   /** short non-blocking note for the user */
   note: string | null;
   diffs: { year: number; items: HolidayDiff[] }[];
+  /** ISO date (YYYY-MM-DD) when the workplace state + current year was last fetched */
+  lastFetched: string | null;
+  /** re-fetch the years in use, bypassing the 30-day cache age check */
+  refetch: () => void;
 }
-const OFF: HolidaySyncState = { status: "off", note: null, diffs: [] };
+const noop = () => {};
+const OFF: HolidaySyncState = { status: "off", note: null, diffs: [], lastFetched: null, refetch: noop };
 const Ctx = createContext<HolidaySyncState>(OFF);
 export const useHolidaySync = () => useContext(Ctx);
 
@@ -28,7 +33,14 @@ export function HolidaySyncProvider({ children }: { children: ReactNode }) {
   const kv = useMemo(() => browserKV(), []);
   const [state, setState] = useState<HolidaySyncState>(OFF);
   const [rev, setRev] = useState(0);
+  const [fetchTrigger, setFetchTrigger] = useState(0);
+  const forceRef = useRef(false);
   const lastSig = useRef("");
+
+  const refetch = useCallback(() => {
+    forceRef.current = true;
+    setFetchTrigger((n) => n + 1);
+  }, []);
 
   const yearsKey = useMemo(() => {
     const ys = new Set<number>([+todayISO().slice(0, 4)]);
@@ -45,14 +57,21 @@ export function HolidaySyncProvider({ children }: { children: ReactNode }) {
       }
     };
     if (!st.holidayFetch) {
+      forceRef.current = false;
       clearHolidayOverrides();
       setState(OFF);
       apply("off");
       return;
     }
-    setState((s) => ({ ...s, status: "loading" }));
+    const today = todayISO();
+    const currentYear = +today.slice(0, 4);
+    const cachedSavedOn = cachedYear(loadCache(kv), st.region, currentYear)?.savedOn ?? null;
+    const force = forceRef.current;
+    forceRef.current = false;
+
+    setState((s) => ({ ...s, status: "loading", lastFetched: cachedSavedOn, refetch }));
     const years = yearsKey.split(",").map(Number);
-    void loadYears(st.region, years, kv, todayISO(), fetch, undefined, () => cancelled).then((results) => {
+    void loadYears(st.region, years, kv, today, fetch, undefined, () => cancelled, force).then((results) => {
       if (cancelled) return;
       clearHolidayOverrides();
       const diffs: HolidaySyncState["diffs"] = [];
@@ -67,17 +86,23 @@ export function HolidaySyncProvider({ children }: { children: ReactNode }) {
         }
       }
       const missing = results.some((r) => !r.remote);
+      const lastFetched =
+        cachedYear(loadCache(kv), st.region, currentYear)?.savedOn ??
+        results.find((r) => r.year === currentYear)?.savedOn ??
+        null;
       setState({
         status: missing ? "fallback" : "ok",
         note: missing ? BUILTIN_NOTE : results.some((r) => r.error) ? "Offline: using the saved copy of the fetched holidays" : null,
         diffs,
+        lastFetched,
+        refetch,
       });
       apply(sig);
     });
     return () => {
       cancelled = true;
     };
-  }, [st.holidayFetch, st.holidaySource, st.region, yearsKey, kv]);
+  }, [st.holidayFetch, st.holidaySource, st.region, yearsKey, kv, fetchTrigger, refetch]);
 
   return (
     <Ctx.Provider value={state}>

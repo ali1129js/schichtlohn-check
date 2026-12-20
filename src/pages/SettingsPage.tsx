@@ -512,6 +512,16 @@ export function SettingsPage() {
                   <option value="openholidays">{t("settings.holidaySourceOpen")}</option>
                 </select>
               </Field>
+              <div className="row" style={{ alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+                {sync.lastFetched && (
+                  <span className="small muted">
+                    {t("settings.holidayLastFetched", { date: sync.lastFetched.replace(/(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1") })}
+                  </span>
+                )}
+                <button type="button" className="btn" disabled={sync.status === "loading"} onClick={sync.refetch}>
+                  {t("settings.holidayFetchAgain")}
+                </button>
+              </div>
               {sync.status === "loading" && (
                 <p className="small muted" role="status">
                   {t("settings.holidayLoading")}

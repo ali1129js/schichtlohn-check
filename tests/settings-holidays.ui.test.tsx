@@ -12,8 +12,9 @@ import { settings } from "./helpers";
 
 // SL-08: the HolidaySync context is mocked, so the test only sees what SettingsPage renders for a
 // given sync state. fetch is stubbed and must never be called.
+const refetchSpy = vi.hoisted(() => vi.fn());
 const sync = vi.hoisted(() => ({
-  current: { status: "off", note: null, diffs: [] } as HolidaySyncState,
+  current: { status: "off", note: null, diffs: [], lastFetched: null, refetch: refetchSpy } as HolidaySyncState,
 }));
 vi.mock("@/state/HolidaySync", () => ({ useHolidaySync: () => sync.current }));
 
@@ -41,7 +42,8 @@ const sourceSelect = () => document.getElementById("holiday-source") as HTMLSele
 
 describe("Settings: holiday fetch (SL-08)", () => {
   beforeEach(() => {
-    sync.current = { status: "off", note: null, diffs: [] };
+    refetchSpy.mockClear();
+    sync.current = { status: "off", note: null, diffs: [], lastFetched: null, refetch: refetchSpy };
     fetchSpy.mockClear();
     vi.stubGlobal("fetch", fetchSpy);
   });
@@ -79,6 +81,8 @@ describe("Settings: holiday fetch (SL-08)", () => {
     sync.current = {
       status: "ok",
       note: null,
+      lastFetched: "2026-12-16",
+      refetch: refetchSpy,
       diffs: [
         {
           year: 2026,
@@ -100,13 +104,33 @@ describe("Settings: holiday fetch (SL-08)", () => {
   });
 
   it("says the fetched list matches when there are no differences", () => {
-    sync.current = { status: "ok", note: null, diffs: [] };
+    sync.current = { status: "ok", note: null, diffs: [], lastFetched: "2026-12-16", refetch: refetchSpy };
     renderSettings({ holidayFetch: true });
     expect(screen.getByText("The fetched list matches the built-in list.")).not.toBeNull();
   });
 
+  it("shows Last fetched: dd.mm.yyyy and lets the user click Fetch again", async () => {
+    const user = userEvent.setup();
+    sync.current = { status: "ok", note: null, diffs: [], lastFetched: "2026-12-05", refetch: refetchSpy };
+    renderSettings({ holidayFetch: true });
+    expect(screen.getByText("Last fetched: 05.12.2026")).not.toBeNull();
+    const btn = screen.getByRole("button", { name: "Fetch again" }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(false);
+    await user.click(btn);
+    expect(refetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("disables Fetch again while loading", () => {
+    sync.current = { status: "loading", note: null, diffs: [], lastFetched: "2026-12-05", refetch: refetchSpy };
+    renderSettings({ holidayFetch: true });
+    const btn = screen.getByRole("button", { name: "Fetch again" }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(screen.getByText("Last fetched: 05.12.2026")).not.toBeNull();
+  });
+
   it("shows the fallback note when the fetched list is not available", () => {
-    sync.current = { status: "fallback", note: "Holidays from the built-in list", diffs: [] };
+    sync.current = { status: "fallback", note: "Holidays from the built-in list", diffs: [], lastFetched: null, refetch: refetchSpy };
     renderSettings({ holidayFetch: true });
     expect(screen.getByRole("status").textContent).toBe("Holidays from the built-in list");
     expect(screen.queryByText("The fetched list matches the built-in list.")).toBeNull();
