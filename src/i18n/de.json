@@ -265,5 +265,9 @@
   "shortcuts.prevMonth": "Vorheriger Monat",
   "shortcuts.nextMonth": "Nächster Monat",
   "shortcuts.help": "Diese Hilfe öffnen oder schließen",
-  "shortcuts.escape": "Dialog schließen"
+  "shortcuts.escape": "Dialog schließen",
+  "shifts.copy": "Kopieren",
+  "shifts.copyAria": "Schichtlohn als Text kopieren",
+  "shifts.copied": "Schichtlohn kopiert",
+  "shifts.copyFailed": "Kopieren fehlgeschlagen"
 }

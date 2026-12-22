@@ -265,5 +265,9 @@
   "shortcuts.prevMonth": "Previous month",
   "shortcuts.nextMonth": "Next month",
   "shortcuts.help": "Toggle this shortcuts dialog",
-  "shortcuts.escape": "Close dialog"
+  "shortcuts.escape": "Close dialog",
+  "shifts.copy": "Copy",
+  "shifts.copyAria": "Copy shift pay breakdown as text",
+  "shifts.copied": "Shift pay copied",
+  "shifts.copyFailed": "Copy failed"
 }

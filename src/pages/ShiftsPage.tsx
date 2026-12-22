@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { MonthNav } from "@/components/MonthNav";
 import { useI18n, type Locale } from "@/i18n";
 import { monthHours, workedMinutes } from "@/lib/calc";
+import { formatShiftText } from "@/lib/shiftText";
 import { hours, newId, todayISO } from "@/lib/format";
 import { holidayName, regionLabel } from "@/lib/holidays";
 import type { Shift } from "@/lib/model";
@@ -153,7 +154,18 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
 }
 
 function ShiftEditor({ shift, onChange, onRemove, minutes }: { shift: Shift; onChange: (s: Shift) => void; onRemove: () => void; minutes: number }) {
-  const { t } = useI18n();
+  const { data } = useData();
+  const { locale, t } = useI18n();
+  const [copyStatus, setCopyStatus] = useState("");
+  const copyBreakdown = async () => {
+    try {
+      await navigator.clipboard.writeText(formatShiftText(shift, data.settings, locale));
+      setCopyStatus(t("shifts.copied"));
+      window.setTimeout(() => setCopyStatus(""), 2000);
+    } catch {
+      setCopyStatus(t("shifts.copyFailed"));
+    }
+  };
   const overnight = parseHHMM(shift.end) <= parseHHMM(shift.start);
   const b = shift.breaks[0] ?? { start: shift.start, minutes: 0 };
   const set = (patch: Partial<Shift>) => {
@@ -169,9 +181,15 @@ function ShiftEditor({ shift, onChange, onRemove, minutes }: { shift: Shift; onC
         <strong>{t("shifts.workedH", { hours: hours(minutes) })}</strong>
         {overnight && <span className="badge badge--blue">{t("shifts.endsNextDay")}</span>}
         <span className="spacer" />
+        <button type="button" className="btn" onClick={() => void copyBreakdown()} aria-label={t("shifts.copyAria")}>
+          {t("shifts.copy")}
+        </button>
         <button type="button" className="btn btn--danger" onClick={onRemove} aria-label={t("shifts.deleteAria")}>
           {t("shifts.delete")}
         </button>
+        <span className="sr-only" role="status" aria-live="polite">
+          {copyStatus}
+        </span>
       </div>
       <div className="field-grid">
         <label htmlFor={`${id}-s`}>
