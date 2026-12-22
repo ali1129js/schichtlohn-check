@@ -28,7 +28,12 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
 
   return (
     <>
-      <MonthNav month={month} onChange={onMonth} />
+      <div className="pay-header">
+        <MonthNav month={month} onChange={onMonth} />
+        <button type="button" className="btn pay-print-btn" onClick={() => window.print()}>
+          {t("pay.print")}
+        </button>
+      </div>
       <GrossOnlyNotice />
       {noShifts && <p className="card muted">{t("pay.noShifts")}</p>}
 
