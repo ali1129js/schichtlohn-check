@@ -269,5 +269,6 @@
   "shifts.copy": "Kopieren",
   "shifts.copyAria": "Schichtlohn als Text kopieren",
   "shifts.copied": "Schichtlohn kopiert",
-  "shifts.copyFailed": "Kopieren fehlgeschlagen"
+  "shifts.copyFailed": "Kopieren fehlgeschlagen",
+  "pay.downloadMarkdown": "Als .md laden"
 }

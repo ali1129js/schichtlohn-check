@@ -3,6 +3,7 @@ import { MonthNav } from "@/components/MonthNav";
 import { useI18n } from "@/i18n";
 import { calcMonth, rates } from "@/lib/calc";
 import { eur, hours, num2 } from "@/lib/format";
+import { downloadPaySummaryMarkdown } from "@/lib/download";
 import { formatPaySummaryMarkdown } from "@/lib/paySummaryMarkdown";
 import { regionLabel } from "@/lib/holidays";
 import { useData } from "@/state/DataContext";
@@ -50,6 +51,16 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
             }}
           >
             {copied ? t("pay.copied") : t("pay.copyMarkdown")}
+          </button>
+          <button
+            type="button"
+            className="btn pay-download-btn"
+            onClick={() => {
+              const md = formatPaySummaryMarkdown(r, locale);
+              downloadPaySummaryMarkdown(month, md);
+            }}
+          >
+            {t("pay.downloadMarkdown")}
           </button>
           <button type="button" className="btn pay-print-btn" onClick={() => window.print()}>
             {t("pay.print")}

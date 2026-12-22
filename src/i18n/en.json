@@ -269,5 +269,6 @@
   "shifts.copy": "Copy",
   "shifts.copyAria": "Copy shift pay breakdown as text",
   "shifts.copied": "Shift pay copied",
-  "shifts.copyFailed": "Copy failed"
+  "shifts.copyFailed": "Copy failed",
+  "pay.downloadMarkdown": "Download .md"
 }
