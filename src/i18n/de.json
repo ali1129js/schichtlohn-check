@@ -258,5 +258,12 @@
   "data.exportCsv": "Schichten als CSV exportieren",
   "pay.print": "Drucken",
   "pay.copyMarkdown": "Als Markdown kopieren",
-  "pay.copied": "Kopiert"
+  "pay.copied": "Kopiert",
+  "shortcuts.button": "Tastenkürzel (?)",
+  "shortcuts.title": "Tastenkürzel",
+  "shortcuts.close": "Schließen",
+  "shortcuts.prevMonth": "Vorheriger Monat",
+  "shortcuts.nextMonth": "Nächster Monat",
+  "shortcuts.help": "Diese Hilfe öffnen oder schließen",
+  "shortcuts.escape": "Dialog schließen"
 }

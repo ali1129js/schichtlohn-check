@@ -258,5 +258,12 @@
   "data.exportCsv": "Export shifts as CSV",
   "pay.print": "Print",
   "pay.copyMarkdown": "Copy as Markdown",
-  "pay.copied": "Copied"
+  "pay.copied": "Copied",
+  "shortcuts.button": "Keyboard shortcuts (?)",
+  "shortcuts.title": "Keyboard shortcuts",
+  "shortcuts.close": "Close",
+  "shortcuts.prevMonth": "Previous month",
+  "shortcuts.nextMonth": "Next month",
+  "shortcuts.help": "Toggle this shortcuts dialog",
+  "shortcuts.escape": "Close dialog"
 }

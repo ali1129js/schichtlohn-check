@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppShell, TABS, type Tab } from "@/components/AppShell";
-import { todayISO } from "@/lib/format";
+import { shiftMonth, todayISO } from "@/lib/format";
 import { readMonthFromUrl, writeMonthToUrl } from "@/lib/urlState";
 import { DataPage } from "@/pages/DataPage";
 import { PayPage } from "@/pages/PayPage";
@@ -32,7 +32,12 @@ export function App() {
     window.scrollTo(0, 0);
   }, [tab]);
   return (
-    <AppShell tab={tab} onTab={setTab}>
+    <AppShell
+      tab={tab}
+      onTab={setTab}
+      onPrevMonth={() => handleMonth(shiftMonth(month, -1))}
+      onNextMonth={() => handleMonth(shiftMonth(month, 1))}
+    >
       {tab === "shifts" && <ShiftsPage month={month} onMonth={handleMonth} />}
       {tab === "pay" && <PayPage month={month} onMonth={handleMonth} />}
       {tab === "payslip" && <PayslipPage month={month} onMonth={handleMonth} />}
