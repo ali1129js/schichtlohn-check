@@ -68,9 +68,9 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
       </div>
 
       <section className="card" aria-label={t("shifts.calendar")}>
-        <div className="calendar" role="grid" aria-label={t("shifts.inMonth", { month })}>
+        <div className="calendar" role="group" aria-label={t("shifts.inMonth", { month })}>
           {WD[locale].map((d, i) => (
-            <div key={d} className={`cal-head${i === 6 ? " cal-sun" : ""}`} role="columnheader">
+            <div key={d} className={`cal-head${i === 6 ? " cal-sun" : ""}`} aria-hidden="true">
               {d}
             </div>
           ))}
@@ -85,14 +85,17 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
                 type="button"
                 className={`cal-day${d === sel ? " cal-day--sel" : ""}${isSun ? " cal-sun" : ""}${hol ? " cal-hol" : ""}${d === today ? " cal-today" : ""}`}
                 aria-pressed={d === sel}
-                aria-label={`${longDate(d, locale)}${hol ? `, ${hol}` : ""}${shifts.length ? `, ${t("shifts.shiftCount", { count: shifts.length })}` : ""}`}
+                aria-label={`${Number(d.slice(8))}${hol ? ` ${hol}` : ""}, ${longDate(d, locale)}${shifts.length ? `, ${t("shifts.shiftCount", { count: shifts.length })}` : ""}`}
                 onClick={() => setSelected(d)}
               >
                 <span className="cal-num">{Number(d.slice(8))}</span>
                 {hol && (
-                  <span className="cal-holname" title={hol}>
-                    {hol}
-                  </span>
+                  <>
+                    {" "}
+                    <span className="cal-holname" title={hol}>
+                      {hol}
+                    </span>
+                  </>
                 )}
                 <span className="cal-chips">
                   {shifts.map((s) => (
