@@ -256,5 +256,7 @@
   "data.holidaysTitle": "Public holidays {year}: {region}",
   "data.holidaysDesc": "Work location decides holidays.",
   "data.exportCsv": "Export shifts as CSV",
-  "pay.print": "Print"
+  "pay.print": "Print",
+  "pay.copyMarkdown": "Copy as Markdown",
+  "pay.copied": "Copied"
 }

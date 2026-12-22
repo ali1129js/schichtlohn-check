@@ -513,7 +513,7 @@ details summary { cursor: pointer; color: var(--accent); }
 .pay-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 @media print {
   body { background: #fff !important; color: #000 !important; }
-  .topbar, .nav, .theme-tools, .month-nav .btn, .pay-print-btn, .footer { display: none !important; }
+  .topbar, .nav, .theme-tools, .month-nav .btn, .pay-copy-btn, .pay-print-btn, .footer { display: none !important; }
   .page { max-width: none; padding: 0; margin: 0; }
   .card, .alert { background: #fff !important; box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
 }

@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MonthNav } from "@/components/MonthNav";
 import { useI18n } from "@/i18n";
 import { calcMonth, rates } from "@/lib/calc";
 import { eur, hours, num2 } from "@/lib/format";
+import { formatPaySummaryMarkdown } from "@/lib/paySummaryMarkdown";
 import { regionLabel } from "@/lib/holidays";
 import { useData } from "@/state/DataContext";
 
@@ -17,7 +18,14 @@ export function GrossOnlyNotice() {
 
 export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string) => void }) {
   const { data } = useData();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const st = data.settings;
   const vacation = data.payslips[month]?.lines.tarifurlaub?.hours ?? 0;
   const payout = data.payslips[month]?.lines.freizeit?.hours ?? 0;
@@ -30,9 +38,26 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
     <>
       <div className="pay-header">
         <MonthNav month={month} onChange={onMonth} />
-        <button type="button" className="btn pay-print-btn" onClick={() => window.print()}>
-          {t("pay.print")}
-        </button>
+        <div className="pay-header-actions">
+          <button
+            type="button"
+            className="btn pay-copy-btn"
+            onClick={() => {
+              const md = formatPaySummaryMarkdown(r, locale);
+              if (navigator.clipboard?.writeText) {
+                void navigator.clipboard.writeText(md).then(() => setCopied(true));
+              }
+            }}
+          >
+            {copied ? t("pay.copied") : t("pay.copyMarkdown")}
+          </button>
+          <button type="button" className="btn pay-print-btn" onClick={() => window.print()}>
+            {t("pay.print")}
+          </button>
+          <span className="sr-only" role="status" aria-live="polite">
+            {copied ? t("pay.copied") : ""}
+          </span>
+        </div>
       </div>
       <GrossOnlyNotice />
       {noShifts && <p className="card muted">{t("pay.noShifts")}</p>}
