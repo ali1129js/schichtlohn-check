@@ -254,5 +254,6 @@
   "data.igbceCol6": "nach 6 J.",
   "data.igbceFootnote": "Monatsentgelt (€/Monat) und Stundensatz (€/h) soweit veröffentlicht (EG 1-8). EG 9-13 enthalten nur Monatsentgelte.",
   "data.holidaysTitle": "Gesetzliche Feiertage {year}: {region}",
-  "data.holidaysDesc": "Der Arbeitsort entscheidet über Feiertage."
+  "data.holidaysDesc": "Der Arbeitsort entscheidet über Feiertage.",
+  "data.exportCsv": "Schichten als CSV exportieren"
 }

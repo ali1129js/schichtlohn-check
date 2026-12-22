@@ -254,5 +254,6 @@
   "data.igbceCol6": "nach 6 J.",
   "data.igbceFootnote": "Monthly pay (€/month) and hourly rate (€/h) where published (EG 1-8). EG 9-13 list monthly pay only.",
   "data.holidaysTitle": "Public holidays {year}: {region}",
-  "data.holidaysDesc": "Work location decides holidays."
+  "data.holidaysDesc": "Work location decides holidays.",
+  "data.exportCsv": "Export shifts as CSV"
 }

@@ -4,6 +4,7 @@ import { RuleBadge, RuleNote } from "@/components/RuleBadge";
 import { useI18n } from "@/i18n";
 import { num2 } from "@/lib/format";
 import { HOLIDAY_NOTE, holidays, regionLabel } from "@/lib/holidays";
+import { shiftsToCsv } from "@/lib/csvExport";
 import { exportJson, importJson } from "@/lib/storage";
 import { ALL_RULES, IGBCE_CHEMIE_GROUPS, IGBCE_CHEMIE_RULE, IGBCE_CHEMIE_TABLES, type IgbceChemieStep } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
@@ -33,6 +34,14 @@ export function DataPage({ month }: { month: string }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
+  const doExportCsv = () => {
+    const blob = new Blob([shiftsToCsv(data.shifts, data.settings)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `schichtlohn-shifts-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
   const doImport = async (f: File | undefined) => {
     if (!f) return;
     const r = importJson(await f.text());
@@ -55,6 +64,9 @@ export function DataPage({ month }: { month: string }) {
         <div className="row">
           <button type="button" className="btn btn--primary" onClick={doExport}>
             {t("data.export")}
+          </button>
+          <button type="button" className="btn" onClick={doExportCsv}>
+            {t("data.exportCsv")}
           </button>
           <label className="btn file-btn">
             {t("data.import")}
