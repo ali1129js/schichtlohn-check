@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppShell, TABS, type Tab } from "@/components/AppShell";
 import { todayISO } from "@/lib/format";
+import { readMonthFromUrl, writeMonthToUrl } from "@/lib/urlState";
 import { DataPage } from "@/pages/DataPage";
 import { PayPage } from "@/pages/PayPage";
 import { PayslipPage } from "@/pages/PayslipPage";
@@ -14,7 +15,11 @@ const fromHash = (): Tab => {
 
 export function App() {
   const [tab, setTab] = useState<Tab>(fromHash);
-  const [month, setMonth] = useState(() => todayISO().slice(0, 7));
+  const [month, setMonth] = useState(() => readMonthFromUrl(todayISO().slice(0, 7)));
+  const handleMonth = (next: string) => {
+    setMonth(next);
+    writeMonthToUrl(next);
+  };
   useEffect(() => {
     const on = () => setTab(fromHash());
     window.addEventListener("hashchange", on);
@@ -28,9 +33,9 @@ export function App() {
   }, [tab]);
   return (
     <AppShell tab={tab} onTab={setTab}>
-      {tab === "shifts" && <ShiftsPage month={month} onMonth={setMonth} />}
-      {tab === "pay" && <PayPage month={month} onMonth={setMonth} />}
-      {tab === "payslip" && <PayslipPage month={month} onMonth={setMonth} />}
+      {tab === "shifts" && <ShiftsPage month={month} onMonth={handleMonth} />}
+      {tab === "pay" && <PayPage month={month} onMonth={handleMonth} />}
+      {tab === "payslip" && <PayslipPage month={month} onMonth={handleMonth} />}
       {tab === "settings" && <SettingsPage />}
       {tab === "data" && <DataPage month={month} />}
     </AppShell>
