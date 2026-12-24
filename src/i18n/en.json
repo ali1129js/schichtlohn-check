@@ -50,6 +50,7 @@
   "shifts.end": "End",
   "shifts.breakFrom": "Break from",
   "shifts.breakMin": "Break (min)",
+  "shifts.note": "Note",
   "shifts.shiftCount": "{count} shift(s)",
   "pay.grossStrong": "Gross only.",
   "pay.grossRest": "This app calculates gross pay (Brutto) from your shifts. It does not calculate tax, social insurance or net pay. The \"tax-free\" column shows the § 3b EStG limit for surcharges, not your tax.",

@@ -50,6 +50,7 @@
   "shifts.end": "Ende",
   "shifts.breakFrom": "Pause ab",
   "shifts.breakMin": "Pause (Min.)",
+  "shifts.note": "Notiz",
   "shifts.shiftCount": "{count} Schicht(en)",
   "pay.grossStrong": "Nur Brutto.",
   "pay.grossRest": "Diese App berechnet den Bruttolohn aus deinen Schichten. Sie berechnet keine Steuern, Sozialabgaben oder Netto. Die Spalte „steuerfrei“ zeigt die § 3b EStG-Grenze für Zuschläge, nicht deine Steuer.",

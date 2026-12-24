@@ -534,3 +534,17 @@ details summary { cursor: pointer; color: var(--accent); }
 .ytd-months tbody th { text-align: left; font-weight: 500; }
 .ytd-months__active th, .ytd-months__active td { font-weight: 700; }
 .ytd-months__badge { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--accent); color: var(--accent); }
+
+/* SL-26: optional note under the shift time fields. */
+.shift-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.shift-note input {
+  width: 100%;
+}

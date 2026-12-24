@@ -10,6 +10,9 @@ import { daysInMonth, duplicateShiftToNextDay, isoDate, parseHHMM, weekday } fro
 import { SHIFT_PRESETS, type PresetKey } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
 
+/** SL-26: same limit as the optional note in the shift schema. */
+const NOTE_MAX = 200;
+
 const WD: Record<Locale, readonly string[]> = {
   de: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
   en: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
@@ -205,6 +208,16 @@ function ShiftEditor({
     if (next.start === next.end) return; // invalid: keep previous
     onChange(next);
   };
+  // SL-26: save the optional note through the same upsert path; an empty note removes it.
+  const setNote = (value: string) => {
+    const note = value.slice(0, NOTE_MAX);
+    if (note === "") {
+      const { note: _removed, ...rest } = shift;
+      onChange(rest);
+      return;
+    }
+    onChange({ ...shift, note });
+  };
   const id = shift.id;
   return (
     <div className="shift-edit">
@@ -264,6 +277,17 @@ function ShiftEditor({
           />
         </label>
       </div>
+      <label className="shift-note" htmlFor={id + "-note"}>
+        {t("shifts.note")}
+        <input
+          id={id + "-note"}
+          type="text"
+          maxLength={NOTE_MAX}
+          autoComplete="off"
+          value={shift.note ?? ""}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </label>
     </div>
   );
 }
