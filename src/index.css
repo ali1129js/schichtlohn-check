@@ -455,6 +455,8 @@ details summary { cursor: pointer; color: var(--accent); }
 
 .month-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .month-nav .btn { min-width: 48px; font-size: 1.2rem; }
+.month-nav .month-today-btn { min-width: 0; font-size: 0.9rem; padding: 0.35rem 0.75rem; }
+.month-nav .month-today-btn:disabled { opacity: 0.55; cursor: default; }
 
 .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-head { text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--muted); padding: 2px 0; }
