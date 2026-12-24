@@ -275,5 +275,7 @@
   "pay.ytdRange": "{from} bis {to}, {months} Monate mit Schichten",
   "pay.ytdHours": "Stunden",
   "pay.ytdGross": "Brutto",
-  "pay.ytdAllowances": "Zuschläge (Nacht, Sonntag, Feiertag)"
+  "pay.ytdAllowances": "Zuschläge (Nacht, Sonntag, Feiertag)",
+  "pay.compareTitle": "Vergleich mit dem Vormonat:",
+  "pay.compareLine": "Stunden {hours} (Vormonat {hoursPrev}), Brutto {gross} (Vormonat {grossPrev}), gegenüber {prev}."
 }

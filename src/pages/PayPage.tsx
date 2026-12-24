@@ -7,6 +7,8 @@ import { downloadPaySummaryMarkdown } from "@/lib/download";
 import { formatPaySummaryMarkdown } from "@/lib/paySummaryMarkdown";
 import { regionLabel } from "@/lib/holidays";
 import { yearToDateTotals } from "@/lib/yearTotals";
+import { compareWithPreviousMonth } from "@/lib/monthCompare";
+import { formatMonthLabel } from "@/i18n";
 import { useData } from "@/state/DataContext";
 
 export function GrossOnlyNotice() {
@@ -39,6 +41,12 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
     () => yearToDateTotals(data.shifts, data.payslips, month, st),
     [data.shifts, data.payslips, month, st],
   );
+  const cmp = useMemo(
+    () => compareWithPreviousMonth(data.shifts, data.payslips, month, st),
+    [data.shifts, data.payslips, month, st],
+  );
+  const signedHours = (n: number) => (n > 0 ? "+" : n < 0 ? "\u2212" : "\u00b1") + num2(Math.abs(n));
+  const signedEur = (n: number) => (n > 0 ? "+" : n < 0 ? "\u2212" : "\u00b1") + eur(Math.abs(n));
 
   return (
     <>
@@ -98,6 +106,17 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
           </div>
         </dl>
       </section>
+
+      <p className="card month-compare" data-testid="month-compare">
+        <strong>{t("pay.compareTitle")}</strong>{" "}
+        {t("pay.compareLine", {
+          prev: formatMonthLabel(cmp.previousMonth, locale),
+          hours: signedHours(cmp.hoursDiff),
+          hoursPrev: num2(cmp.previousHours),
+          gross: signedEur(cmp.grossDiff),
+          grossPrev: eur(cmp.previousGross),
+        })}
+      </p>
 
       <section className="card">
         <h3>{t("pay.hoursTitle")}</h3>
