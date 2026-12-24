@@ -517,3 +517,11 @@ details summary { cursor: pointer; color: var(--accent); }
   .page { max-width: none; padding: 0; margin: 0; }
   .card, .alert { background: #fff !important; box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
 }
+
+/* SL-20: year-to-date pay totals strip */
+.ytd-strip h3 { margin-bottom: 0.2rem; }
+.ytd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 0.4rem 0 0; }
+.ytd-grid div { display: flex; flex-direction: column; gap: 0.15rem; }
+.ytd-grid dt { font-size: 0.85rem; opacity: 0.8; }
+.ytd-grid dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
+@media (max-width: 640px) { .ytd-grid { grid-template-columns: 1fr; } }

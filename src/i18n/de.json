@@ -270,5 +270,10 @@
   "shifts.copyAria": "Schichtlohn als Text kopieren",
   "shifts.copied": "Schichtlohn kopiert",
   "shifts.copyFailed": "Kopieren fehlgeschlagen",
-  "pay.downloadMarkdown": "Als .md laden"
+  "pay.downloadMarkdown": "Als .md laden",
+  "pay.ytdTitle": "Seit Jahresbeginn {year}",
+  "pay.ytdRange": "{from} bis {to}, {months} Monate mit Schichten",
+  "pay.ytdHours": "Stunden",
+  "pay.ytdGross": "Brutto",
+  "pay.ytdAllowances": "Zuschläge (Nacht, Sonntag, Feiertag)"
 }

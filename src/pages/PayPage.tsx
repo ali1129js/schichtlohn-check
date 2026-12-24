@@ -6,6 +6,7 @@ import { eur, hours, num2 } from "@/lib/format";
 import { downloadPaySummaryMarkdown } from "@/lib/download";
 import { formatPaySummaryMarkdown } from "@/lib/paySummaryMarkdown";
 import { regionLabel } from "@/lib/holidays";
+import { yearToDateTotals } from "@/lib/yearTotals";
 import { useData } from "@/state/DataContext";
 
 export function GrossOnlyNotice() {
@@ -34,6 +35,10 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
   const rt = rates(st);
   const h = r.hours;
   const noShifts = h.worked === 0;
+  const ytd = useMemo(
+    () => yearToDateTotals(data.shifts, data.payslips, month, st),
+    [data.shifts, data.payslips, month, st],
+  );
 
   return (
     <>
@@ -72,6 +77,27 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
       </div>
       <GrossOnlyNotice />
       {noShifts && <p className="card muted">{t("pay.noShifts")}</p>}
+
+      <section className="card ytd-strip" aria-labelledby="ytd-title" data-testid="ytd-strip">
+        <h3 id="ytd-title">{t("pay.ytdTitle", { year: ytd.year })}</h3>
+        <p className="small muted">
+          {t("pay.ytdRange", { from: ytd.from, to: ytd.to, months: ytd.monthsWorked })}
+        </p>
+        <dl className="ytd-grid">
+          <div>
+            <dt>{t("pay.ytdHours")}</dt>
+            <dd className="num" data-testid="ytd-hours">{num2(ytd.hours)}</dd>
+          </div>
+          <div>
+            <dt>{t("pay.ytdGross")}</dt>
+            <dd className="num" data-testid="ytd-gross">{eur(ytd.gross)}</dd>
+          </div>
+          <div>
+            <dt>{t("pay.ytdAllowances")}</dt>
+            <dd className="num" data-testid="ytd-allowances">{eur(ytd.allowances)}</dd>
+          </div>
+        </dl>
+      </section>
 
       <section className="card">
         <h3>{t("pay.hoursTitle")}</h3>

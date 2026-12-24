@@ -270,5 +270,10 @@
   "shifts.copyAria": "Copy shift pay breakdown as text",
   "shifts.copied": "Shift pay copied",
   "shifts.copyFailed": "Copy failed",
-  "pay.downloadMarkdown": "Download .md"
+  "pay.downloadMarkdown": "Download .md",
+  "pay.ytdTitle": "Year to date {year}",
+  "pay.ytdRange": "{from} to {to}, {months} months with shifts",
+  "pay.ytdHours": "Hours",
+  "pay.ytdGross": "Gross pay",
+  "pay.ytdAllowances": "Allowances (night, Sunday, holiday)"
 }
