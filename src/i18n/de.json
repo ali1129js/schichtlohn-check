@@ -276,6 +276,10 @@
   "pay.ytdHours": "Stunden",
   "pay.ytdGross": "Brutto",
   "pay.ytdAllowances": "Zuschläge (Nacht, Sonntag, Feiertag)",
+  "pay.monthsDetail": "Monate im Detail",
+  "pay.monthsColMonth": "Monat",
+  "pay.monthsTotal": "Summe",
+  "pay.monthsActive": "Aktiver Monat",
   "pay.compareTitle": "Vergleich mit dem Vormonat:",
   "pay.compareLine": "Stunden {hours} (Vormonat {hoursPrev}), Brutto {gross} (Vormonat {grossPrev}), gegenüber {prev}."
 }

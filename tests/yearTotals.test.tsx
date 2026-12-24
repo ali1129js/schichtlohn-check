@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { I18nProvider } from "@/i18n";
 import { calcMonth, cents } from "@/lib/calc";
@@ -83,7 +83,7 @@ describe("PayPage year-to-date strip (SL-20)", () => {
     expect(screen.getByTestId("ytd-hours").textContent).toBe(
       ytd.hours.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     );
-    expect(screen.getByText("Allowances (night, Sunday, holiday)")).toBeTruthy();
+    expect(within(screen.getByTestId("ytd-strip")).getByText("Allowances (night, Sunday, holiday)")).toBeTruthy();
   });
 
   it("shows the strip with German labels", () => {
@@ -96,6 +96,6 @@ describe("PayPage year-to-date strip (SL-20)", () => {
       </I18nProvider>,
     );
     expect(screen.getByRole("heading", { name: "Seit Jahresbeginn 2026" })).toBeTruthy();
-    expect(screen.getByText("Zuschläge (Nacht, Sonntag, Feiertag)")).toBeTruthy();
+    expect(within(screen.getByTestId("ytd-strip")).getByText("Zuschläge (Nacht, Sonntag, Feiertag)")).toBeTruthy();
   });
 });

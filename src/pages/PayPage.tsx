@@ -107,6 +107,51 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
         </dl>
       </section>
 
+      <details className="card ytd-months" data-testid="ytd-months">
+        <summary>{t("pay.monthsDetail")}</summary>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{t("pay.monthsColMonth")}</th>
+                <th scope="col" className="num">{t("pay.ytdHours")}</th>
+                <th scope="col" className="num">{t("pay.ytdGross")}</th>
+                <th scope="col" className="num">{t("pay.ytdAllowances")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ytd.rows.map((row) => {
+                const active = row.month === month;
+                return (
+                  <tr
+                    key={row.month}
+                    className={active ? "ytd-months__active" : undefined}
+                    aria-current={active ? "true" : undefined}
+                    data-testid={"ytd-month-" + row.month}
+                  >
+                    <th scope="row">
+                      {formatMonthLabel(row.month, locale)}
+                      {active && <span className="ytd-months__badge">{t("pay.monthsActive")}</span>}
+                    </th>
+                    <td className="num">{num2(row.hours)}</td>
+                    <td className="num">{eur(row.gross)}</td>
+                    <td className="num">{eur(row.allowances)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr data-testid="ytd-months-total">
+                <th scope="row">{t("pay.monthsTotal")}</th>
+                <td className="num" data-testid="ytd-months-total-hours">{num2(ytd.hours)}</td>
+                <td className="num" data-testid="ytd-months-total-gross">{eur(ytd.gross)}</td>
+                <td className="num" data-testid="ytd-months-total-allowances">{eur(ytd.allowances)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </details>
+
       <p className="card month-compare" data-testid="month-compare">
         <strong>{t("pay.compareTitle")}</strong>{" "}
         {t("pay.compareLine", {

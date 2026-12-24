@@ -276,6 +276,10 @@
   "pay.ytdHours": "Hours",
   "pay.ytdGross": "Gross pay",
   "pay.ytdAllowances": "Allowances (night, Sunday, holiday)",
+  "pay.monthsDetail": "Months in detail",
+  "pay.monthsColMonth": "Month",
+  "pay.monthsTotal": "Total",
+  "pay.monthsActive": "Active month",
   "pay.compareTitle": "Compared with previous month:",
   "pay.compareLine": "hours {hours} (previous month {hoursPrev}), gross pay {gross} (previous month {grossPrev}), compared with {prev}."
 }

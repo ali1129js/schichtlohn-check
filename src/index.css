@@ -525,3 +525,10 @@ details summary { cursor: pointer; color: var(--accent); }
 .ytd-grid dt { font-size: 0.85rem; opacity: 0.8; }
 .ytd-grid dd { margin: 0; font-size: 1.25rem; font-weight: 700; }
 @media (max-width: 640px) { .ytd-grid { grid-template-columns: 1fr; } }
+
+/* SL-22: month-by-month table under the year-to-date strip */
+.ytd-months summary { font-weight: 600; }
+.ytd-months .table-wrap { margin-top: 0.6rem; overflow-x: auto; }
+.ytd-months tbody th { text-align: left; font-weight: 500; }
+.ytd-months__active th, .ytd-months__active td { font-weight: 700; }
+.ytd-months__badge { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--accent); color: var(--accent); }
