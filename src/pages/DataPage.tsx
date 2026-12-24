@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { PrivacyNote } from "@/components/AppShell";
 import { RuleBadge, RuleNote } from "@/components/RuleBadge";
-import { useI18n } from "@/i18n";
+import { formatMonthLabel, useI18n } from "@/i18n";
 import { num2 } from "@/lib/format";
 import { HOLIDAY_NOTE, holidays, regionLabel } from "@/lib/holidays";
-import { shiftsToCsv } from "@/lib/csvExport";
+import { monthCsvFilename, shiftsOfMonth, shiftsToCsv } from "@/lib/csvExport";
 import { exportJson, importJson } from "@/lib/storage";
 import { ALL_RULES, IGBCE_CHEMIE_GROUPS, IGBCE_CHEMIE_RULE, IGBCE_CHEMIE_TABLES, type IgbceChemieStep } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
@@ -21,10 +21,11 @@ function formatIgbceCell(step: IgbceChemieStep | undefined) {
 
 export function DataPage({ month }: { month: string }) {
   const { data, replaceAll } = useData();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const year = Number(month.slice(0, 4));
+  const monthShifts = shiftsOfMonth(data.shifts, month);
 
   const doExport = () => {
     const blob = new Blob([exportJson(data)], { type: "application/json" });
@@ -39,6 +40,14 @@ export function DataPage({ month }: { month: string }) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `schichtlohn-shifts-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const doExportMonthCsv = () => {
+    const blob = new Blob([shiftsToCsv(monthShifts, data.settings)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = monthCsvFilename(month);
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -67,6 +76,9 @@ export function DataPage({ month }: { month: string }) {
           </button>
           <button type="button" className="btn" onClick={doExportCsv}>
             {t("data.exportCsv")}
+          </button>
+          <button type="button" className="btn" onClick={doExportMonthCsv} disabled={monthShifts.length === 0}>
+            {t("data.exportMonthCsv", { month: formatMonthLabel(month, locale) })}
           </button>
           <label className="btn file-btn">
             {t("data.import")}

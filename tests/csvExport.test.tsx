@@ -73,7 +73,7 @@ describe("csvExport", () => {
       </I18nProvider>,
     );
 
-    const btn = screen.getByRole("button", { name: /CSV/i });
+    const btn = screen.getByRole("button", { name: "Schichten als CSV exportieren" });
     fireEvent.click(btn);
 
     expect(createUrl).toHaveBeenCalledTimes(1);

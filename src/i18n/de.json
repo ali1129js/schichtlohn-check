@@ -258,6 +258,7 @@
   "data.holidaysTitle": "Gesetzliche Feiertage {year}: {region}",
   "data.holidaysDesc": "Der Arbeitsort entscheidet über Feiertage.",
   "data.exportCsv": "Schichten als CSV exportieren",
+  "data.exportMonthCsv": "CSV nur {month}",
   "pay.print": "Drucken",
   "pay.copyMarkdown": "Als Markdown kopieren",
   "pay.copied": "Kopiert",

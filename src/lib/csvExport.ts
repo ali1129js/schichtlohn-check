@@ -109,3 +109,13 @@ export function shiftsToCsv(shifts: readonly Shift[], settings: Settings): strin
   ];
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
+
+/** Shifts whose date falls in the given month (YYYY-MM). Order is kept; callers sort as needed. */
+export function shiftsOfMonth(shifts: readonly Shift[], month: string): Shift[] {
+  return shifts.filter((s) => s.date.slice(0, 7) === month);
+}
+
+/** File name for the CSV export of one month, e.g. schichtlohn-shifts-2026-03.csv. */
+export function monthCsvFilename(month: string): string {
+  return /^\d{4}-\d{2}$/.test(month) ? `schichtlohn-shifts-${month}.csv` : "schichtlohn-shifts-month.csv";
+}
