@@ -109,3 +109,19 @@ export function berlinToUtc(date: ISODate, minute: number, preferLater = false):
   // spring gap: interpret with the pre-transition offset (CET), which lands one hour later
   return asWinter;
 }
+
+/**
+ * SL-24: a copy of the shift on the next calendar day (works across month and year ends),
+ * with the given new id. Start, end, breaks, kind and note are copied; the input is not changed.
+ */
+export function duplicateShiftToNextDay<T extends { id: string; date: ISODate; breaks: readonly unknown[] }>(
+  shift: T,
+  newId: string
+): T {
+  return {
+    ...shift,
+    id: newId,
+    date: addDays(shift.date, 1),
+    breaks: shift.breaks.map((b) => (typeof b === "object" && b !== null ? { ...b } : b)),
+  };
+}

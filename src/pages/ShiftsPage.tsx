@@ -6,7 +6,7 @@ import { formatShiftText } from "@/lib/shiftText";
 import { hours, newId, todayISO } from "@/lib/format";
 import { holidayName, regionLabel } from "@/lib/holidays";
 import type { Shift } from "@/lib/model";
-import { daysInMonth, isoDate, parseHHMM, weekday } from "@/lib/time";
+import { daysInMonth, duplicateShiftToNextDay, isoDate, parseHHMM, weekday } from "@/lib/time";
 import { SHIFT_PRESETS, type PresetKey } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
 
@@ -14,6 +14,13 @@ const WD: Record<Locale, readonly string[]> = {
   de: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
   en: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
 };
+const shortDate = (d: string, locale: Locale) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString(locale === "de" ? "de-DE" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 const longDate = (d: string, locale: Locale) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString(locale === "de" ? "de-DE" : "en-GB", {
     weekday: "long",
@@ -146,17 +153,42 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
         <p className="small muted">{t("shifts.presetsNote")}</p>
         {dayShifts.length === 0 && <p className="muted">{t("shifts.none")}</p>}
         {dayShifts.map((s) => (
-          <ShiftEditor key={s.id} shift={s} onChange={upsertShift} onRemove={() => removeShift(s.id)} minutes={[...workedMinutes(s, st)].length} />
+          <ShiftEditor
+            key={s.id}
+            shift={s}
+            onChange={upsertShift}
+            onRemove={() => removeShift(s.id)}
+            onDuplicate={() => upsertShift(duplicateShiftToNextDay(s, newId()))}
+            minutes={[...workedMinutes(s, st)].length}
+          />
         ))}
       </section>
     </>
   );
 }
 
-function ShiftEditor({ shift, onChange, onRemove, minutes }: { shift: Shift; onChange: (s: Shift) => void; onRemove: () => void; minutes: number }) {
+function ShiftEditor({
+  shift,
+  onChange,
+  onRemove,
+  onDuplicate,
+  minutes,
+}: {
+  shift: Shift;
+  onChange: (s: Shift) => void;
+  onRemove: () => void;
+  onDuplicate: () => void;
+  minutes: number;
+}) {
   const { data } = useData();
   const { locale, t } = useI18n();
   const [copyStatus, setCopyStatus] = useState("");
+  // SL-24: polite status after duplicating this shift to the next day.
+  const [duplicateStatus, setDuplicateStatus] = useState("");
+  const duplicate = () => {
+    onDuplicate();
+    setDuplicateStatus(t("shifts.duplicatedTo", { date: shortDate(duplicateShiftToNextDay(shift, shift.id).date, locale) }));
+  };
   const copyBreakdown = async () => {
     try {
       await navigator.clipboard.writeText(formatShiftText(shift, data.settings, locale));
@@ -184,9 +216,15 @@ function ShiftEditor({ shift, onChange, onRemove, minutes }: { shift: Shift; onC
         <button type="button" className="btn" onClick={() => void copyBreakdown()} aria-label={t("shifts.copyAria")}>
           {t("shifts.copy")}
         </button>
+        <button type="button" className="btn" onClick={duplicate}>
+          {t("shifts.duplicateNext")}
+        </button>
         <button type="button" className="btn btn--danger" onClick={onRemove} aria-label={t("shifts.deleteAria")}>
           {t("shifts.delete")}
         </button>
+        <span className="sr-only" role="status" aria-live="polite">
+          {duplicateStatus}
+        </span>
         <span className="sr-only" role="status" aria-live="polite">
           {copyStatus}
         </span>

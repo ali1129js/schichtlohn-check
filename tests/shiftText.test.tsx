@@ -94,6 +94,6 @@ describe("ShiftsPage copy breakdown button", () => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
     expect(writeText.mock.calls[0]![0]).toContain("2026-09-");
-    expect(screen.getByRole("status").textContent).toMatch(/Schichtlohn kopiert|Shift pay copied/i);
+    expect(screen.getAllByRole("status").map((el) => el.textContent).join(" ")).toMatch(/Schichtlohn kopiert|Shift pay copied/i);
   });
 });

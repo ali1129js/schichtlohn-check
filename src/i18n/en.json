@@ -43,6 +43,8 @@
   "shifts.workedH": "{hours} h worked",
   "shifts.endsNextDay": "ends next day",
   "shifts.delete": "Delete",
+  "shifts.duplicateNext": "Duplicate to next day",
+  "shifts.duplicatedTo": "Copied to {date}",
   "shifts.deleteAria": "Delete this shift",
   "shifts.start": "Start",
   "shifts.end": "End",

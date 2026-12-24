@@ -43,6 +43,8 @@
   "shifts.workedH": "{hours} h gearbeitet",
   "shifts.endsNextDay": "endet am Folgetag",
   "shifts.delete": "Löschen",
+  "shifts.duplicateNext": "Auf Folgetag kopieren",
+  "shifts.duplicatedTo": "Kopiert auf {date}",
   "shifts.deleteAria": "Diese Schicht löschen",
   "shifts.start": "Beginn",
   "shifts.end": "Ende",
