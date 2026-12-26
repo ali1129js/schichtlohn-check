@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MonthNav } from "@/components/MonthNav";
 import { useI18n, type Locale } from "@/i18n";
 import { monthHours, workedMinutes } from "@/lib/calc";
@@ -12,6 +12,9 @@ import { useData } from "@/state/DataContext";
 
 /** SL-26: same limit as the optional note in the shift schema. */
 const NOTE_MAX = 200;
+
+/** SL-27: how long the undo notice stays after a shift is deleted. */
+const UNDO_MS = 10_000;
 
 const WD: Record<Locale, readonly string[]> = {
   de: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
@@ -59,6 +62,40 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
     upsertShift({ id: newId(), date: sel, start: p.start, end: p.end, breaks: [{ start: p.breakStart, minutes: p.breakMinutes }], kind: k });
   };
   const dayShifts = byDate.get(sel) ?? [];
+
+  // SL-27: the last deleted shift, kept so it can be restored with Undo.
+  const [deleted, setDeleted] = useState<Shift | null>(null);
+  const [undoStatus, setUndoStatus] = useState("");
+  const undoTimer = useRef<number | undefined>(undefined);
+  const clearUndoTimer = () => {
+    if (undoTimer.current !== undefined) window.clearTimeout(undoTimer.current);
+    undoTimer.current = undefined;
+  };
+  useEffect(() => {
+    return () => clearUndoTimer();
+  }, []);
+  // The notice goes away when the month changes.
+  useEffect(() => {
+    clearUndoTimer();
+    setDeleted(null);
+  }, [month]);
+  const deleteShift = (s: Shift) => {
+    removeShift(s.id);
+    setDeleted(s);
+    setUndoStatus(t("shifts.deleted"));
+    clearUndoTimer();
+    undoTimer.current = window.setTimeout(() => {
+      undoTimer.current = undefined;
+      setDeleted(null);
+    }, UNDO_MS);
+  };
+  const undoDelete = () => {
+    if (!deleted) return;
+    upsertShift(deleted);
+    clearUndoTimer();
+    setDeleted(null);
+    setUndoStatus(t("shifts.restored"));
+  };
 
   return (
     <>
@@ -154,13 +191,24 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
           </button>
         </div>
         <p className="small muted">{t("shifts.presetsNote")}</p>
+        {deleted && (
+          <div className="row undo-notice">
+            <span>{t("shifts.deleted")}</span>
+            <button type="button" className="btn" onClick={undoDelete}>
+              {t("shifts.undo")}
+            </button>
+          </div>
+        )}
+        <span className="sr-only" role="status" aria-live="polite">
+          {undoStatus}
+        </span>
         {dayShifts.length === 0 && <p className="muted">{t("shifts.none")}</p>}
         {dayShifts.map((s) => (
           <ShiftEditor
             key={s.id}
             shift={s}
             onChange={upsertShift}
-            onRemove={() => removeShift(s.id)}
+            onRemove={() => deleteShift(s)}
             onDuplicate={() => upsertShift(duplicateShiftToNextDay(s, newId()))}
             minutes={[...workedMinutes(s, st)].length}
           />
