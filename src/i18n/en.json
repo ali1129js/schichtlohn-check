@@ -55,6 +55,7 @@
   "shifts.removeBreak": "Remove",
   "shifts.removeBreakAria": "Remove break {n}",
   "shifts.note": "Note",
+  "shifts.overlap": "Overlaps the shift on {date}, {start}-{end} ({n} min). This time is counted twice.",
   "shifts.deleted": "Shift deleted",
   "shifts.undo": "Undo",
   "shifts.restored": "Shift restored",

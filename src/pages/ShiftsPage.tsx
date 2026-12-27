@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { MonthNav } from "@/components/MonthNav";
 import { useI18n, type Locale } from "@/i18n";
 import { monthHours, workedMinutes } from "@/lib/calc";
+import { shiftOverlaps } from "@/lib/shiftOverlaps";
 import { formatShiftText } from "@/lib/shiftText";
 import { hours, newId, todayISO } from "@/lib/format";
 import { holidayName, regionLabel } from "@/lib/holidays";
@@ -254,6 +255,7 @@ function ShiftEditor({
     }
   };
   const overnight = parseHHMM(shift.end) <= parseHHMM(shift.start);
+  const overlaps = shiftOverlaps(shift, data.shifts);
   const set = (patch: Partial<Shift>) => {
     const next = { ...shift, ...patch };
     if (next.start === next.end) return; // invalid: keep previous
@@ -368,6 +370,20 @@ function ShiftEditor({
           {t("shifts.addBreak")}
         </button>
       </div>
+      {overlaps.length > 0 && (
+        <ul className="shift-overlaps" data-testid="shift-overlaps" style={{ margin: 0, paddingLeft: 20 }}>
+          {overlaps.map(({ other, minutes: overlapMinutes }) => (
+            <li key={other.id}>
+              {t("shifts.overlap", {
+                date: shortDate(other.date, locale),
+                start: other.start,
+                end: other.end,
+                n: overlapMinutes,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
       <label className="shift-note" htmlFor={id + "-note"}>
         {t("shifts.note")}
         <input

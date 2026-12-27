@@ -55,6 +55,7 @@
   "shifts.removeBreak": "Entfernen",
   "shifts.removeBreakAria": "Pause {n} entfernen",
   "shifts.note": "Notiz",
+  "shifts.overlap": "Überschneidet sich mit der Schicht am {date}, {start}-{end} ({n} min). Diese Zeit wird doppelt gezählt.",
   "shifts.deleted": "Schicht gelöscht",
   "shifts.undo": "Rückgängig",
   "shifts.restored": "Schicht wiederhergestellt",
