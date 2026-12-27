@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { MonthNav } from "@/components/MonthNav";
 import { useI18n, type Locale } from "@/i18n";
 import { monthHours, workedMinutes } from "@/lib/calc";
 import { formatShiftText } from "@/lib/shiftText";
 import { hours, newId, todayISO } from "@/lib/format";
 import { holidayName, regionLabel } from "@/lib/holidays";
-import type { Shift } from "@/lib/model";
+import type { Break, Shift } from "@/lib/model";
 import { daysInMonth, duplicateShiftToNextDay, isoDate, parseHHMM, weekday } from "@/lib/time";
 import { SHIFT_PRESETS, type PresetKey } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
+
+/** SL-28: same limit as the breaks list in the shift schema. */
+const MAX_BREAKS = 4;
 
 /** SL-26: same limit as the optional note in the shift schema. */
 const NOTE_MAX = 200;
@@ -250,7 +254,6 @@ function ShiftEditor({
     }
   };
   const overnight = parseHHMM(shift.end) <= parseHHMM(shift.start);
-  const b = shift.breaks[0] ?? { start: shift.start, minutes: 0 };
   const set = (patch: Partial<Shift>) => {
     const next = { ...shift, ...patch };
     if (next.start === next.end) return; // invalid: keep previous
@@ -267,6 +270,22 @@ function ShiftEditor({
     onChange({ ...shift, note });
   };
   const id = shift.id;
+  // SL-28: every saved break is edited on its own, so changing one keeps the others.
+  const addBreakRef = useRef<HTMLButtonElement>(null);
+  const breakStartId = (i: number) => (i === 0 ? id + "-bs" : id + "-bs-" + i);
+  const breakMinId = (i: number) => (i === 0 ? id + "-bm" : id + "-bm-" + i);
+  const setBreak = (i: number, patch: Partial<Break>) =>
+    set({ breaks: shift.breaks.map((b, j) => (j === i ? { ...b, ...patch } : b)) });
+  const addBreak = () => {
+    if (shift.breaks.length >= MAX_BREAKS) return;
+    const i = shift.breaks.length;
+    flushSync(() => set({ breaks: [...shift.breaks, { start: shift.start, minutes: 0 }] }));
+    document.getElementById(breakStartId(i))?.focus();
+  };
+  const removeBreak = (i: number) => {
+    flushSync(() => set({ breaks: shift.breaks.filter((_, j) => j !== i) }));
+    addBreakRef.current?.focus();
+  };
   return (
     <div className="shift-edit">
       <div className="row">
@@ -299,31 +318,55 @@ function ShiftEditor({
           {t("shifts.end")}
           <input id={`${id}-e`} type="time" value={shift.end} required onChange={(e) => e.target.value && set({ end: e.target.value })} />
         </label>
-        <label htmlFor={`${id}-bs`}>
-          {t("shifts.breakFrom")}
-          <input
-            id={`${id}-bs`}
-            type="time"
-            value={b.start}
-            onChange={(e) => e.target.value && set({ breaks: [{ start: e.target.value, minutes: b.minutes }] })}
-          />
-        </label>
-        <label htmlFor={`${id}-bm`}>
-          {t("shifts.breakMin")}
-          <input
-            id={`${id}-bm`}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={240}
-            step={5}
-            value={b.minutes}
-            onChange={(e) => {
-              const v = Math.max(0, Math.min(240, Math.round(Number(e.target.value) || 0)));
-              set({ breaks: [{ start: b.start, minutes: v }] });
-            }}
-          />
-        </label>
+      </div>
+      {shift.breaks.map((b, i) => (
+        <div className="field-grid shift-break" role="group" aria-label={t("shifts.breakGroup", { n: i + 1 })} key={i}>
+          <label htmlFor={breakStartId(i)}>
+            {t("shifts.breakFrom")}
+            <input
+              id={breakStartId(i)}
+              type="time"
+              value={b.start}
+              onChange={(e) => setBreak(i, { start: e.target.value })}
+            />
+          </label>
+          <label htmlFor={breakMinId(i)}>
+            {t("shifts.breakMin")}
+            <input
+              id={breakMinId(i)}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={240}
+              step={5}
+              value={b.minutes}
+              onChange={(e) => {
+                const v = Math.max(0, Math.min(240, Math.round(Number(e.target.value) || 0)));
+                setBreak(i, { minutes: v });
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn"
+            style={{ alignSelf: "end" }}
+            onClick={() => removeBreak(i)}
+            aria-label={t("shifts.removeBreakAria", { n: i + 1 })}
+          >
+            {t("shifts.removeBreak")}
+          </button>
+        </div>
+      ))}
+      <div className="row">
+        <button
+          ref={addBreakRef}
+          type="button"
+          className="btn"
+          disabled={shift.breaks.length >= MAX_BREAKS}
+          onClick={addBreak}
+        >
+          {t("shifts.addBreak")}
+        </button>
       </div>
       <label className="shift-note" htmlFor={id + "-note"}>
         {t("shifts.note")}

@@ -63,7 +63,7 @@ describe("Optional note on a shift (SL-26)", () => {
     expect(input.value).toBe("");
     expect(input.maxLength).toBe(200);
     const grid = document.querySelector(".field-grid")!;
-    expect(grid.nextElementSibling?.contains(input)).toBe(true);
+    expect(Boolean(grid.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 
   it("uses the German label Notiz", () => {
