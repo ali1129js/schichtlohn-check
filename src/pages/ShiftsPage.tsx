@@ -41,6 +41,14 @@ const longDate = (d: string, locale: Locale) =>
     timeZone: "UTC",
   });
 
+/** SL-30: a move needs a real calendar day in the supported range, different from the current one. */
+function canMoveTo(value: string, current: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (value < "2000-01-01" || value > "2099-12-31" || value === current) return false;
+  const d = new Date(value + "T12:00:00Z");
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
 export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: string) => void }) {
   const { data, upsertShift, removeShift } = useData();
   const { locale, t } = useI18n();
@@ -67,6 +75,25 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
     upsertShift({ id: newId(), date: sel, start: p.start, end: p.end, breaks: [{ start: p.breakStart, minutes: p.breakMinutes }], kind: k });
   };
   const dayShifts = byDate.get(sel) ?? [];
+
+  // SL-30: the last moved shift; the counter repeats the focus step when the same shift moves again.
+  const [moved, setMoved] = useState<{ id: string; date: string; seq: number } | null>(null);
+  useEffect(() => {
+    if (!moved) return;
+    const summary = document.getElementById(moved.id + "-move-summary");
+    if (!summary) return;
+    const details = summary.closest("details");
+    if (details) details.open = false;
+    summary.focus();
+  }, [moved]);
+  const moveShift = (s: Shift, date: string) => {
+    if (!canMoveTo(date, s.date)) return;
+    upsertShift({ ...s, date });
+    setSelected(date);
+    const targetMonth = date.slice(0, 7);
+    if (targetMonth !== month) onMonth(targetMonth);
+    setMoved((prev) => ({ id: s.id, date, seq: (prev?.seq ?? 0) + 1 }));
+  };
 
   // SL-27: the last deleted shift, kept so it can be restored with Undo.
   const [deleted, setDeleted] = useState<Shift | null>(null);
@@ -105,6 +132,9 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
   return (
     <>
       <MonthNav month={month} onChange={onMonth} />
+      <p className="small" role="status" aria-live="polite" data-testid="shift-moved" style={{ margin: 0 }}>
+        {moved ? t("shifts.movedTo", { date: shortDate(moved.date, locale) }) : ""}
+      </p>
       <div className="kpis">
         <span className="kpi">
           <span className="small">{t("shifts.worked")}</span>
@@ -210,9 +240,10 @@ export function ShiftsPage({ month, onMonth }: { month: string; onMonth: (m: str
         {dayShifts.length === 0 && <p className="muted">{t("shifts.none")}</p>}
         {dayShifts.map((s) => (
           <ShiftEditor
-            key={s.id}
+            key={s.id + ":" + s.date}
             shift={s}
             onChange={upsertShift}
+            onMove={(date) => moveShift(s, date)}
             onRemove={() => deleteShift(s)}
             onDuplicate={() => upsertShift(duplicateShiftToNextDay(s, newId()))}
             minutes={[...workedMinutes(s, st)].length}
@@ -228,17 +259,20 @@ function ShiftEditor({
   onChange,
   onRemove,
   onDuplicate,
+  onMove,
   minutes,
 }: {
   shift: Shift;
   onChange: (s: Shift) => void;
   onRemove: () => void;
   onDuplicate: () => void;
+  onMove: (date: string) => void;
   minutes: number;
 }) {
   const { data } = useData();
   const { locale, t } = useI18n();
   const [copyStatus, setCopyStatus] = useState("");
+  const [moveDate, setMoveDate] = useState(shift.date);
   // SL-24: polite status after duplicating this shift to the next day.
   const [duplicateStatus, setDuplicateStatus] = useState("");
   const duplicate = () => {
@@ -370,6 +404,32 @@ function ShiftEditor({
           {t("shifts.addBreak")}
         </button>
       </div>
+      <details className="shift-move">
+        <summary id={id + "-move-summary"}>{t("shifts.moveTitle")}</summary>
+        <div className="row" style={{ marginTop: 8, alignItems: "end" }}>
+          <label htmlFor={id + "-move-date"}>
+            {t("shifts.newDate")}
+            <input
+              id={id + "-move-date"}
+              type="date"
+              min="2000-01-01"
+              max="2099-12-31"
+              value={moveDate}
+              onChange={(e) => setMoveDate(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn"
+            disabled={!canMoveTo(moveDate, shift.date)}
+            onClick={() => {
+              if (canMoveTo(moveDate, shift.date)) onMove(moveDate);
+            }}
+          >
+            {t("shifts.move")}
+          </button>
+        </div>
+      </details>
       {overlaps.length > 0 && (
         <ul className="shift-overlaps" data-testid="shift-overlaps" style={{ margin: 0, paddingLeft: 20 }}>
           {overlaps.map(({ other, minutes: overlapMinutes }) => (
