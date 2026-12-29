@@ -4,6 +4,7 @@
   "source": "Wage-type names collected from German payroll programs (zvoove Payroll confirmed against a real payslip; the other names are common synonyms)",
   "verified": false,
   "note": "Matching order matters: the first category whose pattern hits the label (and whose exclude does not) wins.",
+  "fuzzyBaseNames": ["Normalstunden", "Grundlohn", "Arbeitsstunden"],
   "categories": [
     {
       "id": "azkPayout",

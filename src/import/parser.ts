@@ -1,5 +1,5 @@
 import type { PayslipLine } from "@/lib/model";
-import { CATEGORIES, categorize as categorizeBase, type CategoryId, type LabelMap } from "./categories";
+import { CATEGORIES, categorize as categorizeBase, suggestBaseName, type CategoryId, type LabelMap } from "./categories";
 import { toTextLines, type TextLine, type Token } from "./pdfText";
 import { detectProfile, GENERIC, type Profile, type ProfileId } from "./profiles";
 
@@ -678,8 +678,22 @@ function heuristicRow(line: string): RawRow | null {
 
 // ------------------------------------------------------------------ rows -> values
 
+/** SL-31: recover a base-wage label misread by one letter, only if the printed numbers add up. */
+function recoveredBaseName(raw: RawRow, labelMap: LabelMap): string | undefined {
+  if (categorize(raw.label, labelMap).by !== "none") return undefined;
+  const { qty, rate, amount, zuab } = raw.values;
+  const positive = (n: number | undefined): n is number => n !== undefined && Number.isFinite(n) && n > 0;
+  if (!positive(qty) || !positive(rate) || !positive(amount)) return undefined;
+  if (zuab || (raw.unit && !/^(std|h)$/i.test(raw.unit))) return undefined;
+  if (!near(qty * rate, amount)) return undefined;
+  return suggestBaseName(raw.label);
+}
+
 function finishRow(raw: RawRow, source: string, labelMap: LabelMap): ParsedRow {
-  const cat = categorize(raw.label, labelMap);
+  const suggested = recoveredBaseName(raw, labelMap);
+  const cat: ReturnType<typeof categorize> = suggested
+    ? { id: "base", by: "dictionary" }
+    : categorize(raw.label, labelMap);
   const c = CATEGORIES[cat.id];
   const v = raw.values;
   const amount = v.amount;
@@ -742,6 +756,11 @@ function finishRow(raw: RawRow, source: string, labelMap: LabelMap): ParsedRow {
   if (cat.id === "other") {
     confidence = "unsicher";
     note = "not recognised: choose what this line is";
+  }
+  if (suggested) {
+    confidence = "pruefen";
+    const recoveryNote = `label "${raw.label}" may be a misreading of "${suggested}": check`;
+    note = [recoveryNote, note].filter(Boolean).join("; ");
   }
   return {
     code: raw.code,
@@ -1121,7 +1140,7 @@ function parseWith(all: TextLine[], labelMap: LabelMap, useHeader: boolean): Par
     if (/:\s/.test(text)) continue; // header "Label: value" lines
     if (VACATION_FACT.test(text)) continue;
     const raw = heuristicRow(text);
-    if (raw && categorize(raw.label, labelMap).id !== "other") {
+    if (raw && (categorize(raw.label, labelMap).id !== "other" || recoveredBaseName(raw, labelMap))) {
       addRow(raw, curSource);
       out.table = "heuristic";
     }

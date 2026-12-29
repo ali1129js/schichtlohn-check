@@ -31,7 +31,12 @@ export const CategorySchema = z.object({
   exclude: Pattern.optional(),
 });
 
-export const SynonymsSchema = z.object({ ...Meta, categories: z.array(CategorySchema).min(1) });
+export const SynonymsSchema = z.object({
+  ...Meta,
+  /** Base-wage names that OCR may misread by one letter; recovered rows always need review. */
+  fuzzyBaseNames: z.array(z.string().regex(/^\p{L}+$/u)),
+  categories: z.array(CategorySchema).min(1),
+});
 
 /**
  * One payslip layout (payroll program). Everything here is data: a new layout needs a new

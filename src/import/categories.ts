@@ -77,5 +77,32 @@ export function categorize(label: string, userMap: LabelMap = {}, extra: ExtraSy
   return { id: "other", by: "none" };
 }
 
+/** True when a and b differ by exactly one inserted, deleted or substituted letter. */
+function differsByOneLetter(a: string, b: string): boolean {
+  const x = Array.from(a);
+  const y = Array.from(b);
+  if (Math.abs(x.length - y.length) > 1) return false;
+  let i = 0;
+  while (i < x.length && i < y.length && x[i] === y[i]) i += 1;
+  if (x.length === y.length) {
+    if (i === x.length) return false;
+    return x.slice(i + 1).join("") === y.slice(i + 1).join("");
+  }
+  return x.length > y.length
+    ? x.slice(i + 1).join("") === y.slice(i).join("")
+    : x.slice(i).join("") === y.slice(i + 1).join("");
+}
+
+/**
+ * SL-31: fallback only when every existing match failed. Returns the one base-wage name that is
+ * one letter away from the first word of the label, or undefined when none or several are.
+ */
+export function suggestBaseName(label: string, names: readonly string[] = SYNONYMS.fuzzyBaseNames): string | undefined {
+  const first = label.trim().split(/\s+/u)[0]?.toLowerCase() ?? "";
+  if (!first || !/^\p{L}+$/u.test(first)) return undefined;
+  const matches = names.filter((name) => differsByOneLetter(first, name.toLowerCase()));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 /** categories in display order, for the "what is this line?" select */
 export const CATEGORY_OPTIONS: { id: CategoryId; label: string }[] = CATEGORY_IDS.map((id) => ({ id, label: CATEGORIES[id].label }));

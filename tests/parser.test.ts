@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { parseGermanNumber, parsePayslipLines, splitRow } from "@/import/parser";
+import { parseGermanNumber, parsePayslipLines, splitRow, type ParseOptions } from "@/import/parser";
+import { textLine, type TextLine } from "@/import/pdfText";
+import { categorize, suggestBaseName } from "@/import/categories";
+import { SYNONYMS } from "@/parser";
+import { SynonymsSchema } from "@/parser/schema";
 import { linesFromItems, PdfImportError, type PdfJsLib } from "@/import/pdfText";
 import { applyPreview, buildPreview, parseEdited } from "@/import/preview";
 import { base64ToBytes, importPayslipPdf } from "@/import/source";
@@ -263,5 +267,145 @@ describe("no network: the import runs 100 % in the browser", () => {
     const cfg = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
     expect(cfg).toMatch(/`connect-src 'self' \$\{OPEN_HOLIDAYS_ORIGIN\}`/);
     expect(cfg).toMatch(/apply: "build"/);
+  });
+});
+
+describe("SL-31 recover base hours from a one-letter OCR misreading (synthetic rows)", () => {
+  const degraded = "1000 Normaistunden 150,00 16,08 ur 2.412,00";
+
+  /** Place a synthetic row under the columns of a payslip table, as OCR would read it. */
+  function table(row: string): TextLine[] {
+    const parts = row.split(" ");
+    const code = parts.shift()!;
+    const firstNumber = parts.findIndex((p) => /^[+-]?\d/.test(p));
+    const label = parts.slice(0, firstNumber);
+    const values = parts.slice(firstNumber);
+    const amount = values.pop()!;
+    const header = textLine("LA   Lohnartbezeichnung");
+    const put = (line: TextLine, s: string, x: number) => {
+      line.tokens.push({ s, x, w: s.length * 5 });
+    };
+    header.tokens = [];
+    put(header, "LA", 40);
+    put(header, "Lohnartbezeichnung", 70);
+    put(header, "Tage", 280);
+    put(header, "Menge", 325);
+    put(header, "Satz", 380);
+    put(header, "Zu/Ab", 425);
+    put(header, "St", 462);
+    put(header, "SV", 478);
+    put(header, "Betrag", 520);
+    const line: TextLine = { text: row, tokens: [], ocr: true };
+    put(line, code, 40);
+    label.forEach((word, i) => put(line, word, 70 + i * 100));
+    // two numeric values before the amount: quantity and rate
+    if (values[0] !== undefined) put(line, values[0], 350 - values[0].length * 5);
+    if (values[1] !== undefined) {
+      put(line, values[1], 400 - values[1].length * 5);
+    }
+    if (values[2] !== undefined) put(line, values[2], 410);
+    put(line, amount, 550 - amount.length * 5);
+    header.text = header.tokens.map((t) => t.s).join(" ");
+    return [header, line];
+  }
+
+  const parse = (row: string, opts?: ParseOptions) => parsePayslipLines(table(row), opts);
+
+  it("recovers the degraded row as base hours and marks it for review", () => {
+    const p = parse(degraded);
+    expect(p.rows).toHaveLength(1);
+    expect(p.rows[0]).toMatchObject({
+      code: "1000",
+      label: "Normaistunden ur",
+      category: "base",
+      by: "dictionary",
+      hours: 150,
+      rate: 16.08,
+      amount: 2412,
+      confidence: "pruefen",
+      source: degraded,
+    });
+    expect(p.rows[0]?.quantity).toBeUndefined();
+    expect(p.rows[0]?.note).toContain("Normalstunden");
+    expect(p.lines.grundlohn).toMatchObject({ hours: 150, rate: 16.08, amount: 2412, confidence: "pruefen", source: degraded });
+    expect(p.lines.grundlohn?.note).toContain("Normalstunden");
+    expect(p.other).toEqual([]);
+    expect(p.unmatched).toEqual([]);
+  });
+
+  it("keeps a correctly spelled row as before", () => {
+    const p = parse("1000 Normalstunden 150,00 16,08 ur 2.412,00");
+    expect(p.rows[0]).toMatchObject({ label: "Normalstunden ur", category: "base", hours: 150, confidence: "sicher" });
+    expect(p.rows[0]?.note ?? "").not.toContain("misreading");
+  });
+
+  it.each(["night", "other"] as const)("gives the user's mapping to %s priority", (category) => {
+    const labelMap = { ["normaistunden ur"]: category };
+    const p = parse(degraded, { labelMap });
+    expect(p.rows[0]).toMatchObject({ label: "Normaistunden ur", category, by: "user" });
+    expect(p.lines.grundlohn).toBeUndefined();
+    expect(p.rows[0]?.note ?? "").not.toContain("misreading");
+    expect(labelMap).toEqual({ ["normaistunden ur"]: category });
+  });
+
+  it("keeps layout synonyms and the existing dictionary ahead of the fallback", () => {
+    expect(categorize("Normaistunden", {}, [{ category: "night", re: /Normaistunden/i }])).toEqual({ id: "night", by: "dictionary" });
+    const p = parse("1000 Normaistunden Nacht 150,00 16,08 ur 2.412,00");
+    expect(p.rows[0]).toMatchObject({ category: "night", confidence: "sicher" });
+    expect(p.lines.grundlohn).toBeUndefined();
+  });
+
+  it.each([
+    "1000 Normaistunden 150,00 16,08 ur 2.300,00",
+    "1000 Normaistunden 0,00 16,08 ur 0,00",
+    "1000 Normaistunden 150,00 0,00 ur 2.412,00",
+    "1000 Normaistunden -150,00 16,08 ur -2.412,00",
+    "1000 Normaistunden 150,00 2.412,00",
+  ])("leaves the row unrecognised when its numbers do not support the recovery: %s", (line) => {
+    const p = parse(line);
+    expect(p.rows[0]).toMatchObject({ category: "other", confidence: "unsicher", note: "not recognised: choose what this line is" });
+    expect(p.lines.grundlohn).toBeUndefined();
+    expect(p.unmatched).toEqual([line]);
+  });
+
+  it("leaves an unrelated unknown row unrecognised", () => {
+    const line = "1000 Sonderposten 150,00 16,08 ur 2.412,00";
+    const p = parse(line);
+    expect(p.rows[0]).toMatchObject({
+      label: "Sonderposten ur",
+      category: "other",
+      by: "none",
+      quantity: 150,
+      confidence: "unsicher",
+      note: "not recognised: choose what this line is",
+    });
+    expect(p.rows[0]?.hours).toBeUndefined();
+    expect(p.lines.grundlohn).toBeUndefined();
+  });
+
+  it.each([
+    ["Grunddlohn", "Grundlohn"],
+    ["Grudlohn", "Grundlohn"],
+    ["Arbeitsstundem", "Arbeitsstunden"],
+    ["NORMAISTUNDEN", "Normalstunden"],
+  ])("recognises one inserted, deleted or substituted letter in %s", (label, suggested) => {
+    const p = parse(`1000 ${label} 10,00 15,00 150,00`);
+    expect(p.rows[0]).toMatchObject({ label, category: "base", hours: 10, confidence: "pruefen" });
+    expect(p.rows[0]?.note).toContain(suggested);
+  });
+
+  it("does not guess when several names match or the word differs by more than one letter", () => {
+    expect(suggestBaseName("Grundlohm", ["Grundlohn", "Grundlohx"])).toBeUndefined();
+    expect(suggestBaseName("Normaistundem")).toBeUndefined();
+    expect(suggestBaseName("Grundlohn")).toBeUndefined();
+    expect(suggestBaseName("")).toBeUndefined();
+    const p = parse("1000 Sonderposten Normaistunden 10,00 15,00 150,00");
+    expect(p.rows[0]).toMatchObject({ category: "other" });
+  });
+
+  it("validates the list of names in the synonyms data", () => {
+    expect(SYNONYMS.fuzzyBaseNames).toEqual(["Normalstunden", "Grundlohn", "Arbeitsstunden"]);
+    expect(SynonymsSchema.safeParse({ ...SYNONYMS, fuzzyBaseNames: ["two words"] }).success).toBe(false);
+    expect(SynonymsSchema.safeParse({ ...SYNONYMS, fuzzyBaseNames: undefined }).success).toBe(false);
   });
 });
