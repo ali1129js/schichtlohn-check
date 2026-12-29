@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SCHEMA_VERSION } from "@/lib/model";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { I18nProvider } from "@/i18n";
@@ -64,7 +65,7 @@ describe("PayPage compared-with-previous-month line (SL-21)", () => {
 
   function seed() {
     const data: AppData = {
-      schemaVersion: 3,
+      schemaVersion: SCHEMA_VERSION,
       labelMap: {},
       settings: st,
       shifts,

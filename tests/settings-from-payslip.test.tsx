@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SCHEMA_VERSION } from "@/lib/model";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -45,7 +46,7 @@ function makeParsed(over: Partial<ParsedPayslip> = {}): ParsedPayslip {
 
 function setupStorage(over: Partial<Settings> = {}) {
   const data: AppData = {
-    schemaVersion: 3,
+    schemaVersion: SCHEMA_VERSION,
     labelMap: {},
     settings: settings({ region: "BE", ...over }),
     shifts: [],

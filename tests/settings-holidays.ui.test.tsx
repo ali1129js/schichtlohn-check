@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SCHEMA_VERSION } from "@/lib/model";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,7 +23,7 @@ const fetchSpy = vi.fn(() => Promise.reject(new Error("no network in this test")
 
 function renderSettings(over: Partial<Settings> = {}) {
   const data: AppData = {
-    schemaVersion: 3,
+    schemaVersion: SCHEMA_VERSION,
     labelMap: {},
     settings: settings({ region: "BE", ...over }),
     shifts: [],

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SCHEMA_VERSION } from "@/lib/model";
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { I18nProvider } from "@/i18n";
@@ -18,7 +19,7 @@ const shifts = [
 ];
 
 function seed() {
-  const data: AppData = { schemaVersion: 3, labelMap: {}, settings: st, shifts, payslips: {} };
+  const data: AppData = { schemaVersion: SCHEMA_VERSION, labelMap: {}, settings: st, shifts, payslips: {} };
   localStorage.setItem(DATA_KEY, JSON.stringify(data));
 }
 

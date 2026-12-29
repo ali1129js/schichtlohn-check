@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { MonthNav } from "@/components/MonthNav";
 import { useI18n } from "@/i18n";
-import { calcMonth, rates } from "@/lib/calc";
+import { calcMonth, monthDates, ratesForDate } from "@/lib/calc";
 import { eur, hours, num2 } from "@/lib/format";
 import { downloadPaySummaryMarkdown } from "@/lib/download";
 import { formatPaySummaryMarkdown } from "@/lib/paySummaryMarkdown";
@@ -35,7 +35,8 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
   const vacation = data.payslips[month]?.lines.tarifurlaub?.hours ?? 0;
   const payout = data.payslips[month]?.lines.freizeit?.hours ?? 0;
   const r = useMemo(() => calcMonth(data.shifts, month, st, vacation, payout), [data.shifts, month, st, vacation, payout]);
-  const rt = rates(st);
+  const mDates = monthDates(month);
+  const rt = ratesForDate(st, mDates[mDates.length - 1]!);
   const h = r.hours;
   const noShifts = h.worked === 0;
   const ytd = useMemo(
@@ -253,8 +254,8 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
               </tr>
             </thead>
             <tbody>
-              {r.components.map((c) => (
-                <tr key={c.key}>
+              {r.components.map((c, idx) => (
+                <tr key={`${c.key}-${idx}`}>
                   <td>{c.label}</td>
                   <td className="num">{num2(c.hours)}</td>
                   <td className="num">{num2(c.rate)}</td>
@@ -279,7 +280,7 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
         <ul className="small muted list">
           <li>
             {t("pay.noteBase", {
-              base: num2(st.baseRate),
+              base: num2(r.baseRate),
               bzPct: num2(rt.bzPct),
               bz: num2(rt.bz),
               mode: st.baseHoursMode === "worked" ? t("pay.modeWorked") : t("pay.modeContract"),
@@ -289,7 +290,7 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
           </li>
           <li>
             {t("pay.noteSurcharges", {
-              target: st.surchargeBase === "base" ? t("pay.targetBase", { rate: num2(st.baseRate) }) : t("pay.targetCombined", { rate: num2(rt.withBz) }),
+              target: st.surchargeBase === "base" ? t("pay.targetBase", { rate: num2(r.baseRate) }) : t("pay.targetCombined", { rate: num2(rt.withBz) }),
               rounding: st.surchargeRounding === "rate" ? t("pay.roundRate") : t("pay.roundAmount"),
             })}
           </li>

@@ -5,8 +5,8 @@ import { useI18n } from "@/i18n";
 import { PdfImportError } from "@/import/pdfText";
 import { toLabelMap } from "@/import/preview";
 import { base64ToBytes, importPayslipFile } from "@/import/source";
-import { rates } from "@/lib/calc";
-import { num2, todayISO } from "@/lib/format";
+import { calcMonth, cents, rates } from "@/lib/calc";
+import { eur, num2, todayISO } from "@/lib/format";
 import { LOCAL_HOLIDAYS, REGIONS, type LocalHolidayId } from "@/lib/holidays";
 import { OPEN_HOLIDAYS_ORIGIN } from "@/lib/holidays-remote";
 import { defaultSettings, SettingsSchema, type Settings } from "@/lib/model";
@@ -71,6 +71,21 @@ export function SettingsPage() {
   const num = (v: string) => (v === "" ? NaN : Number(v));
   const rt = rates(st);
   const tableRate = st.eg === "custom" ? null : etvRate(st.eg, today);
+  const april2027Rate = st.eg === "custom" ? null : etvRate(st.eg, "2027-04-01");
+  const datedPreview = (() => {
+    if (st.eg === "custom" || st.followTariffByDate) return null;
+    const months = [...new Set(data.shifts.map((s) => s.date.slice(0, 7)))].sort();
+    let fixedSum = 0;
+    let datedSum = 0;
+    const enabledSt: Settings = { ...st, followTariffByDate: true };
+    for (const m of months) {
+      const vac = data.payslips[m]?.lines.tarifurlaub?.hours ?? 0;
+      const pay = data.payslips[m]?.lines.freizeit?.hours ?? 0;
+      fixedSum += calcMonth(data.shifts, m, st, vac, pay).total;
+      datedSum += calcMonth(data.shifts, m, enabledSt, vac, pay).total;
+    }
+    return { monthsCount: months.length, diff: cents(datedSum - fixedSum) };
+  })();
 
   const igbceTable = igbceChemieTable(today);
   const [igbceGroup, setIgbceGroup] = useState<IgbceChemieGroup>("1");
@@ -233,8 +248,13 @@ export function SettingsPage() {
             value={st.eg}
             onChange={(e) => {
               const eg = e.target.value as Entgeltgruppe | "custom";
-              const rate = eg === "custom" ? null : etvRate(eg, today);
-              update({ eg, ...(rate !== null ? { baseRate: rate } : {}) });
+              if (eg === "custom") {
+                update({ eg, followTariffByDate: false });
+              } else {
+                const rate = etvRate(eg, today);
+                const enableByDate = st.eg === "custom" ? true : st.followTariffByDate;
+                update({ eg, followTariffByDate: enableByDate, ...(rate !== null ? { baseRate: rate } : {}) });
+              }
             }}
           >
             {ENTGELTGRUPPEN.map((g) => (
@@ -263,8 +283,41 @@ export function SettingsPage() {
             )
           }
         >
-          <input id="base" type="number" step="0.01" min="0" inputMode="decimal" value={st.baseRate} onChange={(e) => update({ baseRate: num(e.target.value) })} />
+          <input id="base" type="number" step="0.01" min="0" inputMode="decimal" value={st.baseRate} onChange={(e) => update({ baseRate: num(e.target.value), followTariffByDate: false })} />
         </Field>
+        {st.eg !== "custom" && (
+          <div className="stack" style={{ gap: 6 }}>
+            <label className="check">
+              <input
+                id="follow-tariff-by-date"
+                type="checkbox"
+                checked={st.followTariffByDate}
+                onChange={(e) => update({ followTariffByDate: e.target.checked })}
+              />
+              <span>{t("settings.followTariffByDate")}</span>
+            </label>
+            <p className="small muted">{t("settings.followTariffHint")}</p>
+            {datedPreview && tableRate !== null && april2027Rate !== null && (
+              <div className="alert alert--info" role="note" data-testid="dated-tariff-preview">
+                <strong>{t("settings.followTariffPreviewTitle")}</strong>{" "}
+                {t("settings.followTariffPreviewRates", {
+                  todayRate: num2(tableRate),
+                  nextRate: num2(april2027Rate),
+                  fixedRate: num2(st.baseRate),
+                })}{" "}
+                {datedPreview.monthsCount > 0 && datedPreview.diff !== 0
+                  ? t("settings.followTariffPreviewDiff", {
+                      months: datedPreview.monthsCount,
+                      diff: (datedPreview.diff > 0 ? "+" : "") + eur(datedPreview.diff),
+                    })
+                  : t("settings.followTariffPreviewSame")}{" "}
+                <button type="button" className="linklike" onClick={() => update({ followTariffByDate: true })}>
+                  {t("settings.followTariffEnable")}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         <fieldset className="line-fields stack">
           <legend>

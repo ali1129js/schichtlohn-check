@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SCHEMA_VERSION } from "@/lib/model";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/i18n";
@@ -29,7 +30,7 @@ vi.mock("@/state/HolidaySync", () => ({
 }));
 
 function seed() {
-  const data: AppData = { schemaVersion: 3, labelMap: {}, settings: settings({ region: "BE" }), shifts: [], payslips: {} };
+  const data: AppData = { schemaVersion: SCHEMA_VERSION, labelMap: {}, settings: settings({ region: "BE" }), shifts: [], payslips: {} };
   localStorage.setItem(DATA_KEY, JSON.stringify(data));
 }
 

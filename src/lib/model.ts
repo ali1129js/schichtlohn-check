@@ -29,6 +29,8 @@ const money = z.number().min(0).max(1000);
 export const SettingsSchema = z.object({
   eg: z.union([z.enum(ENTGELTGRUPPEN), z.literal("custom")]),
   baseRate: money,
+  /** follow ETV tariff rate valid on each worked day's local date (only when eg !== "custom") */
+  followTariffByDate: z.boolean().default(false),
   bzMonths: z.number().int().min(0).max(240),
   bzAuto: z.boolean(),
   bzPct: pct,
@@ -137,7 +139,7 @@ export const PayslipSchema = z.object({
 export type Payslip = z.infer<typeof PayslipSchema>;
 
 /** Version of the saved data layout. Bump it and add a migration in storage.ts when the shape changes. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const AppDataSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -154,6 +156,7 @@ export function defaultSettings(today = new Date().toISOString().slice(0, 10)): 
   return {
     eg,
     baseRate: etvRate(eg, today) ?? 15.33,
+    followTariffByDate: true,
     bzMonths: 0,
     bzAuto: true,
     bzPct: bzPercentFor(eg, 0),

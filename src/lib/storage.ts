@@ -19,6 +19,15 @@ export const MIGRATIONS: Record<number, (d: Json) => Json> = {
   // 2 -> 3: payslips may carry payType / abzuege / netto / auszahlung (all optional): saved
   // payslips stay as they are and are treated as hourly, as before
   2: (d) => ({ ...d, schemaVersion: 3 }),
+  // 3 -> 4: followTariffByDate added; existing users keep their fixed baseRate (false)
+  3: (d) => ({
+    ...d,
+    schemaVersion: 4,
+    settings: {
+      ...(d.settings && typeof d.settings === "object" ? (d.settings as Json) : {}),
+      followTariffByDate: false,
+    },
+  }),
 };
 
 export function schemaVersionOf(d: unknown): number | null {

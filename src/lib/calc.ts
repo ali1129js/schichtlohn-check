@@ -1,4 +1,4 @@
-import { S3B } from "@/rules/defaults";
+import { etvRate, S3B } from "@/rules/defaults";
 import { easterSunday, holidayName, type LocalHolidayId, type Region } from "./holidays";
 import type { Settings, Shift } from "./model";
 import { addDays, berlinToUtc, MIN, parseHHMM, utcToBerlin, weekday, type ISODate } from "./time";
@@ -149,8 +149,58 @@ export function monthKey(date: ISODate): string {
   return date.slice(0, 7);
 }
 
-/** Aggregate all minutes of `shifts` whose local date lies in `month` (YYYY-MM). */
-export function monthHours(shifts: Shift[], month: string, st: Settings): MonthHours {
+export function daysInMonth(month: string): number {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+export function monthDates(month: string): ISODate[] {
+  const n = daysInMonth(month);
+  const out: ISODate[] = [];
+  for (let d = 1; d <= n; d++) {
+    out.push(`${month}-${String(d).padStart(2, "0")}`);
+  }
+  return out;
+}
+
+/** Base hourly rate valid on local date isoDate. Custom rates and manual fixed rates are never overwritten. */
+export function baseRateForDate(st: Settings, isoDate: ISODate): number {
+  if (st.followTariffByDate && st.eg !== "custom") {
+    return etvRate(st.eg, isoDate) ?? st.baseRate;
+  }
+  return st.baseRate;
+}
+
+/** Hourly rates valid on local date isoDate. */
+export function ratesForDate(st: Settings, isoDate: ISODate): Rates {
+  const base = baseRateForDate(st, isoDate);
+  if (base === st.baseRate) return rates(st);
+  return rates({ ...st, baseRate: base });
+}
+
+interface DayBucket {
+  baseRate: number;
+  rt: Rates;
+  workedMin: number;
+  firstDate: ISODate;
+  lastDate: ISODate;
+}
+
+interface SurchargeBucket {
+  rate: number;
+  exact: number;
+  minutes: number;
+  taxFree: number;
+  svFree: number;
+}
+
+interface DetailedMonthHours {
+  hours: MonthHours;
+  baseBuckets: DayBucket[];
+  surchargeBuckets: Record<SurchargeCat, SurchargeBucket[]>;
+}
+
+function collectMonthHours(shifts: Shift[], month: string, st: Settings): DetailedMonthHours {
   const r: MonthHours = {
     worked: 0,
     normal: 0,
@@ -163,38 +213,86 @@ export function monthHours(shifts: Shift[], month: string, st: Settings): MonthH
     taxFree: { night: 0, sunday: 0, holiday: 0 },
     svFree: { night: 0, sunday: 0, holiday: 0 },
   };
-  const rt = rates(st);
+  const baseByRate = new Map<number, DayBucket>();
+  const surByKey: Record<SurchargeCat, Map<string, SurchargeBucket>> = {
+    night: new Map(),
+    sunday: new Map(),
+    holiday: new Map(),
+  };
+  const rateCache = new Map<ISODate, { base: number; rt: Rates }>();
+  const getDay = (d: ISODate) => {
+    let hit = rateCache.get(d);
+    if (!hit) {
+      const base = baseRateForDate(st, d);
+      hit = { base, rt: base === st.baseRate ? rates(st) : rates({ ...st, baseRate: base }) };
+      rateCache.set(d, hit);
+    }
+    return hit;
+  };
+
   const prev = monthKey(addDays(`${month}-01`, -1));
   for (const s of shifts) {
     const mk = monthKey(s.date);
     if (mk !== month && mk !== prev) continue;
     for (const m of workedMinutes(s, st)) {
       if (monthKey(m.date) !== month) continue;
+      const { base, rt } = getDay(m.date);
       r.worked++;
+      let bb = baseByRate.get(base);
+      if (!bb) {
+        bb = { baseRate: base, rt, workedMin: 0, firstDate: m.date, lastDate: m.date };
+        baseByRate.set(base, bb);
+      }
+      bb.workedMin++;
+      if (m.date < bb.firstDate) bb.firstDate = m.date;
+      if (m.date > bb.lastDate) bb.lastDate = m.date;
+
       if (m.night) r.rawNight++;
       if (m.sunday) r.rawSunday++;
       if (m.holiday) r.rawHoliday++;
       const cats = paidCats(m, st);
       if (cats.length === 0) r.normal++;
-      for (const c of cats) r[c]++;
-      // § 3b: per minute, the paid surcharge is tax-free up to cap% of the Grundlohn
-      // (at most 50 EUR/h; for social insurance at most 25 EUR/h). The cap is shared by the
-      // paid categories in proportion to what they pay.
-      if (cats.length && m.s3bPct > 0) {
-        const paid = cats.map((c) => rt.surcharge[c] / 60);
-        const total = paid.reduce((a, b) => a + b, 0);
-        if (total > 0) {
-          const capT = (m.s3bPct / 100) * rt.capTax / 60;
-          const capS = (m.s3bPct / 100) * rt.capSv / 60;
-          cats.forEach((c, i) => {
-            r.taxFree[c] += (Math.min(total, capT) * paid[i]!) / total;
-            r.svFree[c] += (Math.min(total, capS) * paid[i]!) / total;
-          });
+
+      const paid = cats.map((c) => rt.surcharge[c] / 60);
+      const totalPaid = paid.reduce((a, b) => a + b, 0);
+      const capT = (m.s3bPct / 100) * rt.capTax / 60;
+      const capS = (m.s3bPct / 100) * rt.capSv / 60;
+
+      cats.forEach((c, i) => {
+        r[c]++;
+        const tf = m.s3bPct > 0 && totalPaid > 0 ? (Math.min(totalPaid, capT) * paid[i]!) / totalPaid : 0;
+        const sf = m.s3bPct > 0 && totalPaid > 0 ? (Math.min(totalPaid, capS) * paid[i]!) / totalPaid : 0;
+        r.taxFree[c] += tf;
+        r.svFree[c] += sf;
+
+        const key = `${rt.surcharge[c]}|${rt.surchargeExact[c]}`;
+        let sb = surByKey[c].get(key);
+        if (!sb) {
+          sb = { rate: rt.surcharge[c], exact: rt.surchargeExact[c], minutes: 0, taxFree: 0, svFree: 0 };
+          surByKey[c].set(key, sb);
         }
-      }
+        sb.minutes++;
+        sb.taxFree += tf;
+        sb.svFree += sf;
+      });
     }
   }
-  return r;
+
+  const baseBuckets = [...baseByRate.values()].sort((a, b) => a.firstDate.localeCompare(b.firstDate));
+  return {
+    hours: r,
+    baseBuckets,
+    surchargeBuckets: {
+      night: [...surByKey.night.values()],
+      sunday: [...surByKey.sunday.values()],
+      holiday: [...surByKey.holiday.values()],
+    },
+  };
+}
+
+/** Aggregate all minutes of `shifts` whose local date lies in `month` (YYYY-MM). */
+export function monthHours(shifts: Shift[], month: string, st: Settings): MonthHours {
+  return collectMonthHours(shifts, month, st).hours;
 }
 
 export interface Rates {
@@ -260,6 +358,8 @@ export interface MonthResult {
   /** worked minus contractual hours (positive = plus hours towards the AZK) */
   azkDelta: number;
   baseHours: number;
+  /** effective base rate for the month (end-of-month rate if a month spans multiple rates) */
+  baseRate: number;
   bzRate: number;
   grundlohnPerHour: number;
   components: Component[];
@@ -275,6 +375,33 @@ export function contractMonthHours(weeklyHours: number): number {
 const h2 = (minutes: number) => Math.round((minutes / 60) * 100) / 100;
 const h2r = (hours: number) => Math.round(hours * 100) / 100;
 
+function fmtRateDe(n: number): string {
+  return n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+interface BaseSegment {
+  hours: number;
+  baseRate: number;
+  rt: Rates;
+}
+
+function splitHoursProportionally(totalHours: number, weights: number[]): number[] {
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  if (weights.length <= 1 || totalWeight <= 0) return weights.map((_, i) => (i === 0 ? h2r(totalHours) : 0));
+  const out: number[] = [];
+  let assigned = 0;
+  for (let i = 0; i < weights.length; i++) {
+    if (i === weights.length - 1) {
+      out.push(h2r(Math.max(0, totalHours - assigned)));
+    } else {
+      const part = h2r((totalHours * weights[i]!) / totalWeight);
+      out.push(part);
+      assigned = h2r(assigned + part);
+    }
+  }
+  return out;
+}
+
 /**
  * Gross pay for one month. `vacationHours` (Tarifurlaub hours from the payslip) count towards
  * the overtime threshold (MTV § 6.1) but are not paid by this calculation. With
@@ -282,27 +409,97 @@ const h2r = (hours: number) => Math.round(hours * 100) / 100;
  * hours (`payoutHours`), as on a real zvoove payslip.
  */
 export function calcMonth(shifts: Shift[], month: string, st: Settings, vacationHours = 0, payoutHours = 0): MonthResult {
-  const hours = monthHours(shifts, month, st);
+  const detail = collectMonthHours(shifts, month, st);
+  const hours = detail.hours;
   const worked = hours.worked / 60;
   const contractHours = contractMonthHours(st.weeklyHours);
   const overtimeThreshold = Math.round(contractHours * (1 + st.overtimeThresholdPct / 100) * 100) / 100;
   // only FULL hours beyond the threshold count (MTV § 6.1)
   const overtimeHours = Math.max(0, Math.floor(worked + vacationHours - overtimeThreshold + 1e-9));
   const baseHours = st.baseHoursMode === "contract" ? contractHours : h2(hours.worked);
-  const rt = rates(st);
-  const bzHours = h2r(baseHours + (st.bzHours === "paid" ? vacationHours + payoutHours : 0));
+
+  const dates = monthDates(month);
+  const lastDate = dates[dates.length - 1]!;
+  const endBaseRate = baseRateForDate(st, lastDate);
+  const endRt = ratesForDate(st, lastDate);
+
+  let baseSegments: BaseSegment[];
+  if (st.baseHoursMode === "contract") {
+    const groups: { baseRate: number; days: number; rt: Rates }[] = [];
+    for (const d of dates) {
+      const rDay = baseRateForDate(st, d);
+      const last = groups[groups.length - 1];
+      if (last && last.baseRate === rDay) {
+        last.days++;
+      } else {
+        groups.push({ baseRate: rDay, days: 1, rt: ratesForDate(st, d) });
+      }
+    }
+    const split = splitHoursProportionally(contractHours, groups.map((g) => g.days));
+    baseSegments = groups.map((g, i) => ({ hours: split[i]!, baseRate: g.baseRate, rt: g.rt }));
+  } else if (detail.baseBuckets.length > 0) {
+    const split = splitHoursProportionally(baseHours, detail.baseBuckets.map((b) => b.workedMin));
+    baseSegments = detail.baseBuckets.map((b, i) => ({ hours: split[i]!, baseRate: b.baseRate, rt: b.rt }));
+  } else {
+    baseSegments = [{ hours: 0, baseRate: endBaseRate, rt: endRt }];
+  }
+
   const line = (key: Component["key"], label: string, hrs: number, rate: number, taxFree = 0, svFree = 0, exact?: number): Component => {
     const amount = cents(hrs * (st.surchargeRounding === "amount" && exact !== undefined ? exact : rate));
     return { key, label, hours: hrs, rate, amount, taxFree: cents(Math.min(amount, taxFree)), svFree: cents(Math.min(amount, svFree)) };
   };
-  const components: Component[] = [
-    line("grundlohn", "Grundlohn (base)", baseHours, st.baseRate),
-    line("branchenzuschlag", `Branchenzuschlag ${rt.bzPct} %`, bzHours, rt.bz),
-    line("night", `Nachtzuschlag ${st.nightPct} %`, h2(hours.night), rt.surcharge.night, hours.taxFree.night, hours.svFree.night, rt.surchargeExact.night),
-    line("sunday", `Sonntagszuschlag ${st.sundayPct} %`, h2(hours.sunday), rt.surcharge.sunday, hours.taxFree.sunday, hours.svFree.sunday, rt.surchargeExact.sunday),
-    line("holiday", `Feiertagszuschlag ${st.holidayPct} %`, h2(hours.holiday), rt.surcharge.holiday, hours.taxFree.holiday, hours.svFree.holiday, rt.surchargeExact.holiday),
-    line("mehrarbeit", `Mehrarbeitszuschlag ${st.overtimePct} %`, overtimeHours, rt.overtime),
+
+  const components: Component[] = [];
+
+  // Grundlohn line(s)
+  if (baseSegments.length === 1) {
+    const seg = baseSegments[0]!;
+    components.push(line("grundlohn", "Grundlohn (base)", seg.hours, seg.baseRate));
+  } else {
+    for (const seg of baseSegments) {
+      components.push(line("grundlohn", `Grundlohn (base) (${fmtRateDe(seg.baseRate)} €/h)`, seg.hours, seg.baseRate));
+    }
+  }
+
+  // Branchenzuschlag line(s)
+  const extraBzHours = st.bzHours === "paid" ? vacationHours + payoutHours : 0;
+  const distinctBzRates = new Set(baseSegments.map((s) => s.rt.bz));
+  if (distinctBzRates.size <= 1) {
+    const seg = baseSegments[baseSegments.length - 1]!;
+    const bzHours = h2r(baseHours + extraBzHours);
+    components.push(line("branchenzuschlag", `Branchenzuschlag ${seg.rt.bzPct} %`, bzHours, seg.rt.bz));
+  } else {
+    const extraSplit = splitHoursProportionally(extraBzHours, baseSegments.map((s) => s.hours));
+    baseSegments.forEach((seg, i) => {
+      const segBzHours = h2r(seg.hours + extraSplit[i]!);
+      components.push(
+        line("branchenzuschlag", `Branchenzuschlag ${seg.rt.bzPct} % (${fmtRateDe(seg.rt.bz)} €/h)`, segBzHours, seg.rt.bz)
+      );
+    });
+  }
+
+  // Surcharge line(s): night, sunday, holiday
+  const surMeta: { cat: SurchargeCat; label: string }[] = [
+    { cat: "night", label: `Nachtzuschlag ${st.nightPct} %` },
+    { cat: "sunday", label: `Sonntagszuschlag ${st.sundayPct} %` },
+    { cat: "holiday", label: `Feiertagszuschlag ${st.holidayPct} %` },
   ];
+  for (const { cat, label } of surMeta) {
+    const buckets = detail.surchargeBuckets[cat];
+    if (buckets.length === 0) {
+      components.push(line(cat, label, 0, endRt.surcharge[cat], 0, 0, endRt.surchargeExact[cat]));
+    } else if (buckets.length === 1) {
+      const b = buckets[0]!;
+      components.push(line(cat, label, h2(b.minutes), b.rate, b.taxFree, b.svFree, b.exact));
+    } else {
+      for (const b of buckets) {
+        components.push(line(cat, `${label} (${fmtRateDe(b.rate)} €/h)`, h2(b.minutes), b.rate, b.taxFree, b.svFree, b.exact));
+      }
+    }
+  }
+
+  components.push(line("mehrarbeit", `Mehrarbeitszuschlag ${st.overtimePct} %`, overtimeHours, endRt.overtime));
+
   const sum = (f: (c: Component) => number) => cents(components.reduce((a, c) => a + f(c), 0));
   return {
     month,
@@ -312,8 +509,9 @@ export function calcMonth(shifts: Shift[], month: string, st: Settings, vacation
     overtimeHours,
     azkDelta: Math.round((worked - contractHours) * 100) / 100,
     baseHours,
-    bzRate: rt.bz,
-    grundlohnPerHour: rt.grundlohn,
+    baseRate: endBaseRate,
+    bzRate: endRt.bz,
+    grundlohnPerHour: endRt.grundlohn,
     components,
     total: sum((c) => c.amount),
     taxFree: sum((c) => c.taxFree),

@@ -299,5 +299,12 @@
   "pay.compareTitle": "Compared with previous month:",
   "pay.compareLine": "hours {hours} (previous month {hoursPrev}), gross pay {gross} (previous month {grossPrev}), compared with {prev}.",
   "pay.etvExpired": "The tariff can be terminated from {date}. For {month} the rate shown is the last known tariff rate; please check it against a newer agreement. The calculation is unchanged.",
-  "data.etvExpired": "The tariff can be terminated from {date}. From October 2027 the rate shown is the last known tariff rate; please check it against a newer agreement. The calculation is unchanged."
+  "data.etvExpired": "The tariff can be terminated from {date}. From October 2027 the rate shown is the last known tariff rate; please check it against a newer agreement. The calculation is unchanged.",
+  "settings.followTariffByDate": "Follow tariff by date",
+  "settings.followTariffHint": "Uses the ETV table rate valid on each worked minute's local date (for example the 01.04.2027 increase). Custom and manually entered rates are never overwritten.",
+  "settings.followTariffPreviewTitle": "Preview if enabled:",
+  "settings.followTariffPreviewRates": "Today {todayRate} €/h, from 01.04.2027 {nextRate} €/h (instead of fixed {fixedRate} €/h).",
+  "settings.followTariffPreviewDiff": "Difference across your saved months ({months}): {diff} gross.",
+  "settings.followTariffPreviewSame": "Your saved shifts stay the same; future tariff increases apply automatically.",
+  "settings.followTariffEnable": "Enable now"
 }

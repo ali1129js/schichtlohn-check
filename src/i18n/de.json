@@ -299,5 +299,12 @@
   "pay.compareTitle": "Vergleich mit dem Vormonat:",
   "pay.compareLine": "Stunden {hours} (Vormonat {hoursPrev}), Brutto {gross} (Vormonat {grossPrev}), gegenüber {prev}.",
   "pay.etvExpired": "Der Tarifvertrag kann frühestens zum {date} gekündigt werden. Für {month} ist der angezeigte Satz der letzte bekannte Tarifsatz; bitte mit einer neueren Vereinbarung prüfen. Die Berechnung bleibt unverändert.",
-  "data.etvExpired": "Der Tarifvertrag kann frühestens zum {date} gekündigt werden. Ab Oktober 2027 ist der angezeigte Satz der letzte bekannte Tarifsatz; bitte mit einer neueren Vereinbarung prüfen. Die Berechnung bleibt unverändert."
+  "data.etvExpired": "Der Tarifvertrag kann frühestens zum {date} gekündigt werden. Ab Oktober 2027 ist der angezeigte Satz der letzte bekannte Tarifsatz; bitte mit einer neueren Vereinbarung prüfen. Die Berechnung bleibt unverändert.",
+  "settings.followTariffByDate": "Tariflohn automatisch nach Datum",
+  "settings.followTariffHint": "Verwendet für jede gearbeitete Minute den ETV-Tabellensatz des jeweiligen Tages (z. B. Wechsel am 01.04.2027). Eigene und manuell geänderte Sätze werden nie überschrieben.",
+  "settings.followTariffPreviewTitle": "Vorschau bei Aktivierung:",
+  "settings.followTariffPreviewRates": "Heute {todayRate} €/h, ab 01.04.2027 {nextRate} €/h (statt fest {fixedRate} €/h).",
+  "settings.followTariffPreviewDiff": "Änderung über deine gespeicherten Monate ({months}): {diff} brutto.",
+  "settings.followTariffPreviewSame": "Deine gespeicherten Schichten bleiben unverändert; künftige Tarifstufen werden automatisch übernommen.",
+  "settings.followTariffEnable": "Jetzt aktivieren"
 }

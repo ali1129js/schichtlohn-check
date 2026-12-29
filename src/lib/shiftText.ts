@@ -1,5 +1,5 @@
 import { SHIFT_PRESETS } from "@/rules/defaults";
-import { cents, paidCats, rates, workedMinutes } from "./calc";
+import { cents, paidCats, ratesForDate, workedMinutes } from "./calc";
 import { eur, hours } from "./format";
 import type { Settings, Shift } from "./model";
 
@@ -54,21 +54,34 @@ export function computeShiftPay(shift: Shift, settings: Settings): ShiftPayBreak
   let nightMin = 0;
   let sundayMin = 0;
   let holidayMin = 0;
+  let baseSum = 0;
+  let nightSum = 0;
+  let sundaySum = 0;
+  let holidaySum = 0;
 
   for (const m of workedMinutes(shift, settings)) {
+    const rt = ratesForDate(settings, m.date);
     workedMin++;
+    baseSum += rt.withBz / 60;
     for (const c of paidCats(m, settings)) {
-      if (c === "night") nightMin++;
-      else if (c === "sunday") sundayMin++;
-      else holidayMin++;
+      const sur = settings.surchargeRounding === "amount" ? rt.surchargeExact[c] : rt.surcharge[c];
+      if (c === "night") {
+        nightMin++;
+        nightSum += sur / 60;
+      } else if (c === "sunday") {
+        sundayMin++;
+        sundaySum += sur / 60;
+      } else {
+        holidayMin++;
+        holidaySum += sur / 60;
+      }
     }
   }
 
-  const rt = rates(settings);
-  const basePay = cents((workedMin / 60) * rt.withBz);
-  const nightPay = cents((nightMin / 60) * rt.surcharge.night);
-  const sundayPay = cents((sundayMin / 60) * rt.surcharge.sunday);
-  const holidayPay = cents((holidayMin / 60) * rt.surcharge.holiday);
+  const basePay = cents(baseSum);
+  const nightPay = cents(nightSum);
+  const sundayPay = cents(sundaySum);
+  const holidayPay = cents(holidaySum);
   const total = cents(basePay + nightPay + sundayPay + holidayPay);
 
   return { workedMin, nightMin, sundayMin, holidayMin, basePay, nightPay, sundayPay, holidayPay, total };

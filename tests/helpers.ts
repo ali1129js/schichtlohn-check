@@ -12,7 +12,7 @@ export async function nodePdfJs(): Promise<PdfJsLib> {
 }
 
 export function settings(over: Partial<Settings> = {}): Settings {
-  return { ...defaultSettings("2026-10-01"), ...over };
+  return { ...defaultSettings("2026-10-01"), followTariffByDate: false, ...over };
 }
 
 let n = 0;

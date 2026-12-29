@@ -1,4 +1,4 @@
-import { cents, rates, type Component, type MonthResult } from "./calc";
+import { cents, type Component, type MonthResult } from "./calc";
 import { regionLabel } from "./holidays";
 import { PAYSLIP_LINE_LABEL, type Payslip, type PayslipLine, type Settings } from "./model";
 import { etvTableForMonth } from "@/rules/defaults";
@@ -154,7 +154,20 @@ export function comparePayslip(r: MonthResult, p: Payslip, st: Settings): Compar
     ["holiday", "feiertag"],
   ];
   for (const [ck, pk] of map) {
-    const c = r.components.find((x) => x.key === ck)!;
+    const matching = r.components.filter((x) => x.key === ck);
+    const first = matching[0]!;
+    const c: Component =
+      matching.length === 1
+        ? first
+        : {
+            key: ck,
+            label: first.label,
+            hours: Math.round(matching.reduce((a, x) => a + x.hours, 0) * 100) / 100,
+            rate: matching[matching.length - 1]!.rate,
+            amount: cents(matching.reduce((a, x) => a + x.amount, 0)),
+            taxFree: cents(matching.reduce((a, x) => a + x.taxFree, 0)),
+            svFree: cents(matching.reduce((a, x) => a + x.svFree, 0)),
+          };
     rows.push(row(pk, PAYSLIP_LINE_LABEL[pk], c.amount, p.lines[pk]?.amount, () => hintsFor(ck, c, p, r, st)));
   }
   // lines the app does not calculate: info only, never reported as a difference
@@ -163,8 +176,8 @@ export function comparePayslip(r: MonthResult, p: Payslip, st: Settings): Compar
     freizeit: (l) => {
       const h = ["Not calculated by the app (taken from the payslip)."];
       if (l.rate !== undefined) {
-        const base = st.baseRate;
-        const withBz = rates(st).withBz;
+        const base = r.baseRate;
+        const withBz = r.grundlohnPerHour;
         if (Math.abs(l.rate - base) < 0.005) h.push("Paid at the base rate; the Branchenzuschlag for these hours belongs in the BZ line.");
         else if (Math.abs(l.rate - withBz) < 0.005) h.push("Paid at base + Branchenzuschlag.");
         else h.push(`The payslip pays ${fmt(l.rate)} €/h; your base rate is ${fmt(base)} €/h.`);

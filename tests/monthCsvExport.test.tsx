@@ -49,7 +49,7 @@ describe("shiftsOfMonth (SL-25)", () => {
     expect(shifts).toEqual(before);
     const lines = csv.slice(1).trim().split("\r\n");
     expect(lines).toHaveLength(3);
-    expect(lines[0]).toBe("Date;Start;End;Kind;BreakMin;WorkedHours;NormalHours;NightHours;SundayHours;HolidayHours;Note");
+    expect(lines[0]).toBe("Date;Start;End;Kind;BreakMin;WorkedHours;NormalHours;NightHours;SundayHours;HolidayHours;BaseRate;GrossPay;Note");
     expect(lines[1]).toMatch(/^2026-03-02;/);
     expect(lines[2]).toMatch(/^2026-03-10;/);
     expect(lines[2]).toContain('"night; late"');

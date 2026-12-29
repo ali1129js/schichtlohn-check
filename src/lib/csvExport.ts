@@ -1,4 +1,5 @@
-import { paidCats, workedMinutes } from "./calc";
+import { baseRateForDate, paidCats, workedMinutes } from "./calc";
+import { computeShiftPay } from "./shiftText";
 import type { Settings, Shift } from "./model";
 
 const DELIM = ";";
@@ -27,6 +28,8 @@ export interface ComputedShiftRow {
   nightHours: string;
   sundayHours: string;
   holidayHours: string;
+  baseRate: string;
+  grossPay: string;
   note: string;
 }
 
@@ -43,7 +46,9 @@ export function computeShiftRows(shifts: readonly Shift[], settings: Settings): 
     let night = 0;
     let sunday = 0;
     let holiday = 0;
+    const seenRates = new Set<string>();
     for (const m of workedMinutes(s, settings)) {
+      seenRates.add(baseRateForDate(settings, m.date).toFixed(2));
       worked++;
       const cats = paidCats(m, settings);
       if (cats.length === 0) normal++;
@@ -65,6 +70,8 @@ export function computeShiftRows(shifts: readonly Shift[], settings: Settings): 
       nightHours: fmtHours(night),
       sundayHours: fmtHours(sunday),
       holidayHours: fmtHours(holiday),
+      baseRate: seenRates.size > 0 ? [...seenRates].join("/") : baseRateForDate(settings, s.date).toFixed(2),
+      grossPay: computeShiftPay(s, settings).total.toFixed(2),
       note: s.note ?? "",
     };
   });
@@ -81,6 +88,8 @@ const HEADERS = [
   "NightHours",
   "SundayHours",
   "HolidayHours",
+  "BaseRate",
+  "GrossPay",
   "Note",
 ] as const;
 
@@ -101,6 +110,8 @@ export function shiftsToCsv(shifts: readonly Shift[], settings: Settings): strin
         r.nightHours,
         r.sundayHours,
         r.holidayHours,
+        r.baseRate,
+        r.grossPay,
         r.note,
       ]
         .map(escapeCsvCell)

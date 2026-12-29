@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SCHEMA_VERSION } from "@/lib/model";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -30,7 +31,7 @@ function formatDE(iso: string) {
 function renderWithProvider(savedOn: string, fetchImpl: typeof fetch) {
   const year = +todayISO().slice(0, 4);
   const data: AppData = {
-    schemaVersion: 3,
+    schemaVersion: SCHEMA_VERSION,
     labelMap: {},
     settings: settings({ region: "BE", holidayFetch: true, holidaySource: "builtin" }),
     shifts: [],
