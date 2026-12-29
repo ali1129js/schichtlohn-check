@@ -6,7 +6,7 @@ import { num2 } from "@/lib/format";
 import { HOLIDAY_NOTE, holidays, regionLabel } from "@/lib/holidays";
 import { monthCsvFilename, shiftsOfMonth, shiftsToCsv } from "@/lib/csvExport";
 import { exportJson, importJson } from "@/lib/storage";
-import { ALL_RULES, IGBCE_CHEMIE_GROUPS, IGBCE_CHEMIE_RULE, IGBCE_CHEMIE_TABLES, type IgbceChemieStep } from "@/rules/defaults";
+import { ETV_FIRST_TERMINATION, isAfterEtvTermination, ALL_RULES, IGBCE_CHEMIE_GROUPS, IGBCE_CHEMIE_RULE, IGBCE_CHEMIE_TABLES, type IgbceChemieStep } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
 
 function formatIgbceCell(step: IgbceChemieStep | undefined) {
@@ -94,6 +94,11 @@ export function DataPage({ month }: { month: string }) {
 
       <section className="card stack">
         <h3>{t("data.sourcesTitle")}</h3>
+        {isAfterEtvTermination(month) && (
+          <div className="alert alert--info" role="note" data-testid="etv-last-known">
+            {t("data.etvExpired", { date: ETV_FIRST_TERMINATION.split("-").reverse().join(".") })}
+          </div>
+        )}
         <p className="small muted">
           {t("data.sourcesDesc1")} <span className="badge badge--green">{t("badge.verified")}</span> {t("data.sourcesDesc2")}{" "}
           <span className="badge badge--amber">{t("badge.unconfirmed")}</span> {t("data.sourcesDesc3")}

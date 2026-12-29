@@ -9,6 +9,7 @@ import { regionLabel } from "@/lib/holidays";
 import { yearToDateTotals } from "@/lib/yearTotals";
 import { compareWithPreviousMonth } from "@/lib/monthCompare";
 import { formatMonthLabel } from "@/i18n";
+import { ETV_FIRST_TERMINATION, isAfterEtvTermination } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
 
 export function GrossOnlyNotice() {
@@ -84,6 +85,14 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
         </div>
       </div>
       <GrossOnlyNotice />
+      {isAfterEtvTermination(month) && (
+        <div className="alert alert--info" role="note" data-testid="etv-last-known">
+          {t("pay.etvExpired", {
+            date: ETV_FIRST_TERMINATION.split("-").reverse().join("."),
+            month: formatMonthLabel(month, locale),
+          })}
+        </div>
+      )}
       {noShifts && <p className="card muted">{t("pay.noShifts")}</p>}
 
       <section className="card ytd-strip" aria-labelledby="ytd-title" data-testid="ytd-strip">

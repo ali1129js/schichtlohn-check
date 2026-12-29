@@ -2,12 +2,13 @@
   "schemaVersion": 1,
   "etv": {
     "label": "Entgelttabelle DGB/GVP (hourly rates per Entgeltgruppe)",
-    "source": "Entgelttarifvertrag DGB/GVP of 12.09.2025, Anlage (tables from 01.01.2026 and 01.09.2026); 01.04.2027 table as published by GVP",
+    "source": "Entgelttarifvertrag DGB/GVP of 12.09.2025, Anlage (tables from 01.01.2026, 01.09.2026 and 01.04.2027), published by the DGB",
     "sourceUrl": "https://www.dgb.de/fileadmin/download_center/Uploads/2025-09-12_Entgelttarifvertrag_DGB-GVP_ab_01012026.pdf",
-    "asOf": "2026-10-27",
+    "asOf": "2026-12-29",
     "verified": true,
     "kind": "exact",
-    "note": "Rates from 01.04.2027 were read from personaldienstleister.de (GVP), not from the DGB PDF. Erfahrungszuschlag (+1.5 % after 9 months, +3 % after 12 months at the same customer) is not included; enter it in the hourly rate if it applies.",
+    "firstPossibleTermination": "2027-09-30",
+    "note": "All three tables, including the table from 01.04.2027, were read from the DGB PDF (checked 2026-12-29). Erfahrungszuschlag (+1.5 % after 9 months, +3 % after 12 months at the same customer) is not included; enter it in the hourly rate if it applies. The ETV can be terminated with six months' notice, at the earliest on 30.09.2027 (§ 5).",
     "tables": [
       {
         "validFrom": "2026-01-01",
@@ -61,12 +62,12 @@
   },
   "bzChemie": {
     "label": "Branchenzuschlag Chemie (TV BZ Chemie) steps",
-    "source": "TV BZ Chemie (GVP/IGBCE, version of 14.11.2024), § 2 (3); step table as published by IGBCE",
+    "source": "TV BZ Chemie (GVP/IGBCE, Stand April 2024), § 2 (3); step table as published by IGBCE on its Leiharbeit page",
     "sourceUrl": "https://igbce.de/igbce/leiharbeit",
-    "asOf": "2026-10-27",
-    "verified": false,
+    "asOf": "2026-12-29",
+    "verified": true,
     "kind": "exact",
-    "note": "Step table matches the IGBCE Leiharbeit page (checked 2026-10-27); the full contract text is not published for free by IGBCE or GVP. The text still refers to the old ETV BAP/iGZ, which were replaced by ETV DGB/GVP on 01.01.2026. Older versions paid the first step only after 6 weeks. The surcharge can be capped at the pay of a comparable customer employee minus 10 % (§ 2 (5)). Check your payslip / contract.",
+    "note": "The step table matches § 2 (3) of the TV BZ Chemie text published by GVP (a tariff party) and the IGBCE Leiharbeit page (both checked 2026-12-29). The text still refers to the old ETV BAP/iGZ, which were replaced by ETV DGB/GVP on 01.01.2026. The surcharge can be capped at the pay of a comparable customer employee minus 10 % (§ 2 (5)). Check your payslip / contract.",
     "steps": [
       {
         "fromMonths": 0,
@@ -120,12 +121,12 @@
   },
   "igbceChemieBerlinWest": {
     "label": "Entgelttabelle IGBCE Chemie Berlin West (Tarifrunde Chemie 2026)",
-    "source": "IGBCE Tarifrunde Chemie 2026, Berlin West (+2,1 %, Entgeltsätze ab 01.01.2027)",
-    "sourceUrl": "",
-    "asOf": "2026-12-18",
-    "verified": true,
+    "source": "IGBCE Tarifrunde Chemie 2026: +2.1 % on Tarifentgelte from 01.01.2027 (IGBCE Tarifinfo Ergebnis, 25.03.2026). The Berlin West amounts themselves were not found in a public IGBCE publication.",
+    "sourceUrl": "https://igbce.de/resource/blob/271258/cd90e4ecdf33340526a5ec915a03b209/20260325-tarifinfo-data.pdf",
+    "asOf": "2026-12-29",
+    "verified": false,
     "kind": "exact",
-    "note": "Regional union pay table for Berlin West, valid from 01.01.2027 (+2.1 %). EG 1-4 and EG 13 have flat rates; EG 5-12 step by Tätigkeitsjahre in the group. EG 1-8 list monthly and hourly rates; EG 9-13 list monthly rates only.",
+    "note": "The increase of 2.1 % from 01.01.2027 is confirmed by IGBCE. The amounts in this table could not be checked against a public IGBCE publication on 2026-12-29, so they stay unconfirmed. Regional union pay table for Berlin West. EG 1-4 and EG 13 have flat rates; EG 5-12 step by Tätigkeitsjahre in the group. EG 1-8 list monthly and hourly rates; EG 9-13 list monthly rates only.",
     "tables": [
       {
         "validFrom": "2027-01-01",

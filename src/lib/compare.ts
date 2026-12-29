@@ -1,6 +1,7 @@
 import { cents, rates, type Component, type MonthResult } from "./calc";
 import { regionLabel } from "./holidays";
 import { PAYSLIP_LINE_LABEL, type Payslip, type PayslipLine, type Settings } from "./model";
+import { etvTableForMonth } from "@/rules/defaults";
 
 export type CompareStatus = "ok" | "diff" | "no-payslip" | "info";
 
@@ -18,6 +19,13 @@ export interface CompareRow {
 const near = (a: number, b: number, eps: number) => Math.abs(a - b) <= eps + 1e-9;
 const fmt = (n: number) => n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** The ETV table or increase that applies to the compared month, read from the tariff data. */
+function tariffChangeText(month: string): string {
+  const t = etvTableForMonth(month);
+  const date = t.validFrom.split("-").reverse().join(".");
+  return t.isIncrease ? `the tariff increase on ${date}` : `the tariff table valid from ${date}`;
+}
+
 /** Why a calculated line might differ from the payslip: plain-English, specific where possible. */
 function hintsFor(key: Component["key"], c: Component, p: Payslip, r: MonthResult, st: Settings): string[] {
   const line = p.lines[key === "night" ? "nacht" : key === "sunday" ? "sonntag" : key === "holiday" ? "feiertag" : key];
@@ -33,7 +41,7 @@ function hintsFor(key: Component["key"], c: Component, p: Payslip, r: MonthResul
         st.baseHoursMode === "worked"
           ? "Many agencies pay the contractual monthly hours and book extra hours to the Arbeitszeitkonto (AZK). Try 'Base pay for: contractual hours' in Settings."
           : "Some agencies pay the hours actually worked. Try 'Base pay for: worked hours' in Settings.",
-        "Rate: check your Entgeltgruppe, the Erfahrungszuschlag (+1.5 % after 9 / +3 % after 12 months) and the tariff increase on 01.09.2026."
+        `Rate: check your Entgeltgruppe, the Erfahrungszuschlag (+1.5 % after 9 / +3 % after 12 months) and ${tariffChangeText(r.month)}.`,
       );
       break;
     case "branchenzuschlag":

@@ -297,5 +297,7 @@
   "pay.monthsTotal": "Total",
   "pay.monthsActive": "Active month",
   "pay.compareTitle": "Compared with previous month:",
-  "pay.compareLine": "hours {hours} (previous month {hoursPrev}), gross pay {gross} (previous month {grossPrev}), compared with {prev}."
+  "pay.compareLine": "hours {hours} (previous month {hoursPrev}), gross pay {gross} (previous month {grossPrev}), compared with {prev}.",
+  "pay.etvExpired": "The tariff can be terminated from {date}. For {month} the rate shown is the last known tariff rate; please check it against a newer agreement. The calculation is unchanged.",
+  "data.etvExpired": "The tariff can be terminated from {date}. From October 2027 the rate shown is the last known tariff rate; please check it against a newer agreement. The calculation is unchanged."
 }

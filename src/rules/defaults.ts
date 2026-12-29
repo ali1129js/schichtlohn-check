@@ -43,6 +43,10 @@ export const SRC = {
   /** IG BCE (party to TV BZ Chemie): Leiharbeit page with the Chemie step table. The full contract
    * text is only in GVP's member download or on staffing-agency sites. */
   tvBzChemie: "https://igbce.de/igbce/leiharbeit",
+  /** TV BZ Chemie text (Stand April 2024) published by GVP, a tariff party. */
+  tvBzChemieGvp: "https://a.storyblok.com/f/196836/x/ff71731ba0/2024-11-14_gvp_tv_bz_chemie_2024.pdf",
+  /** IGBCE Tarifinfo Ergebnis of 25.03.2026: Chemie Tarifentgelte +2.1 % from 01.01.2027. */
+  igbceChemie26: "https://igbce.de/resource/blob/271258/cd90e4ecdf33340526a5ec915a03b209/20260325-tarifinfo-data.pdf",
   lsth3b: "https://lsth.bundesfinanzministerium.de/lsth/2026/A-Einkommensteuergesetz/II-Einkommen-2-24b/2-Steuerfreie-Einnahmen-3-3c/Paragraf-3b/inhalt.html",
 } as const;
 
@@ -58,7 +62,8 @@ const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const RuleMeta = {
   label: z.string().min(1),
   source: z.string().min(1),
-  sourceUrl: z.string(),
+  /** Public URL of the source; may be empty only for an unconfirmed table. */
+  sourceUrl: z.union([z.literal(""), z.string().regex(/^https:\/\//, "must be an https URL")]),
   asOf: IsoDate,
   verified: z.boolean(),
   kind: z.enum(["exact", "maximum"]),
@@ -69,6 +74,8 @@ const TariffsSchema = z.object({
   schemaVersion: z.literal(1),
   etv: z.object({
     ...RuleMeta,
+    /** First date the ETV can be terminated (ETV DGB/GVP § 5). */
+    firstPossibleTermination: IsoDate,
     tables: z
       .array(z.object({ validFrom: IsoDate, validTo: IsoDate.nullable(), rates: z.record(z.enum(ENTGELTGRUPPEN), z.number().positive().max(200)) }))
       .min(1),
@@ -102,6 +109,12 @@ const TariffsSchema = z.object({
       .min(1),
   }),
 });
+/** A table marked verified must name the public URL it was checked against. */
+function requireSourceForVerified(t: { verified: boolean; sourceUrl: string }, ctx: z.RefinementCtx, path: string) {
+  if (t.verified && !/^https:\/\//.test(t.sourceUrl)) {
+    ctx.addIssue({ code: "custom", path: [path, "sourceUrl"], message: "a verified table needs a public https source URL" });
+  }
+}
 const S3bSchema = z.object({
   schemaVersion: z.literal(1),
   asOf: IsoDate,
@@ -122,20 +135,50 @@ const S3bSchema = z.object({
   rules: z.array(z.object({ ...RuleMeta, value: z.number() }).omit({ asOf: true })).min(1),
 });
 
+const CheckedTariffsSchema = TariffsSchema.superRefine((t, ctx) => {
+  requireSourceForVerified(t.etv, ctx, "etv");
+  requireSourceForVerified(t.bzChemie, ctx, "bzChemie");
+  requireSourceForVerified(t.igbceChemieBerlinWest, ctx, "igbceChemieBerlinWest");
+});
+const CheckedS3bSchema = S3bSchema.superRefine((s, ctx) => {
+  s.rules.forEach((r, i) => requireSourceForVerified(r, ctx, `rules.${i}`));
+});
+
 function load<T>(schema: z.ZodType<T>, data: unknown, name: string): T {
   const r = schema.safeParse(data);
   if (!r.success) throw new Error(`Invalid rule file src/rules/${name}: ${r.error.issues[0]?.path.join(".")}: ${r.error.issues[0]?.message}`);
   return r.data;
 }
 /** Tariff tables (data file src/rules/tariffs.json, see docs/UPDATING-RATES.md). */
-export const TARIFFS = load(TariffsSchema, tariffsJson, "tariffs.json");
-const S3B_DATA = load(S3bSchema, s3bJson, "s3b.json");
+export const TARIFFS = load(CheckedTariffsSchema, tariffsJson, "tariffs.json");
+const S3B_DATA = load(CheckedS3bSchema, s3bJson, "s3b.json");
 
 /** Hourly table rates (EUR, without Erfahrungszuschlag), ETV DGB/GVP Anlage. */
 export const ETV_TABLES: { validFrom: string; validTo: string | null; rates: Record<Entgeltgruppe, number> }[] = TARIFFS.etv.tables;
 
 const { tables: _t, ...etvMeta } = TARIFFS.etv;
 export const ETV_RULE: RuleValue<typeof ETV_TABLES> = { ...etvMeta, value: ETV_TABLES };
+
+/** First date the ETV DGB/GVP can be terminated (30.09.2027). */
+export const ETV_FIRST_TERMINATION: string = TARIFFS.etv.firstPossibleTermination;
+
+/**
+ * True when `month` (YYYY-MM) starts after the first possible termination date of the ETV.
+ * From then on the shown tariff rate is only the last known one. The calculation does not change.
+ */
+export function isAfterEtvTermination(month: string): boolean {
+  return `${month}-01` > ETV_FIRST_TERMINATION;
+}
+
+/** The ETV table valid on the first day of `month`, and whether that table is a later increase. */
+export function etvTableForMonth(month: string): { validFrom: string; isIncrease: boolean } {
+  const day = `${month}-01`;
+  let idx = 0;
+  ETV_TABLES.forEach((t, i) => {
+    if (t.validFrom <= day) idx = i;
+  });
+  return { validFrom: ETV_TABLES[idx]!.validFrom, isIncrease: idx > 0 };
+}
 
 export function etvRate(eg: Entgeltgruppe, isoDate: string): number | null {
   const t = ETV_TABLES.find((x) => x.validFrom <= isoDate && (x.validTo === null || isoDate <= x.validTo));

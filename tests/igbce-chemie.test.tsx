@@ -42,9 +42,9 @@ describe("IGBCE Chemie Berlin West 2027 pay table", () => {
   });
 
   it("validates tariffs.json metadata and all 13 Entgeltgruppen", () => {
-    expect(IGBCE_CHEMIE_RULE.verified).toBe(true);
+    expect(IGBCE_CHEMIE_RULE.verified).toBe(false); // SL-32: amounts not found in a public IGBCE publication
     expect(IGBCE_CHEMIE_RULE.kind).toBe("exact");
-    expect(IGBCE_CHEMIE_RULE.asOf).toBe("2026-12-18");
+    expect(IGBCE_CHEMIE_RULE.asOf).toBe("2026-12-29");
     expect(ALL_RULES).toContain(IGBCE_CHEMIE_RULE);
 
     expect(IGBCE_CHEMIE_TABLES).toHaveLength(1);
@@ -138,7 +138,7 @@ describe("IGBCE Chemie Berlin West 2027 pay table", () => {
     );
 
     const section = screen.getByRole("region", { name: /IGBCE Chemie Berlin West pay table/i });
-    expect(within(section).getByText("verified")).toBeTruthy();
+    expect(within(section).getByText("unconfirmed")).toBeTruthy();
     expect(within(section).getByText("Valid from 01.01.2027 (+2,1 %)")).toBeTruthy();
     expect(within(section).getByText("3.159 €")).toBeTruthy();
     expect(within(section).getByText("19,36 €/h")).toBeTruthy();

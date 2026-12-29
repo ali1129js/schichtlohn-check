@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- 2027 pay data checked against public sources (SL-32). The ETV note now cites the DGB PDF for the
+  01.04.2027 table, the Branchenzuschlag Chemie steps are verified against the TV BZ Chemie text
+  published by GVP and the IGBCE Leiharbeit page, and the IGBCE Berlin West table has a source link
+  but stays unconfirmed because its amounts were not found in a public IGBCE publication. The ETV's
+  first possible termination date (30.09.2027) is stored in `tariffs.json`; from October 2027 the Pay
+  and Data pages say the rate shown is the last known tariff rate, without changing the calculation.
+  The payslip comparison hint names the tariff change that applies to the selected month.
+
 - Optional holiday fetch from OpenHolidays (SL-07), off by default (Settings > Work location). It sends only
   country, state code and year, validates the answer with Zod, caches each year in `schichtlohn.holidays.v1`
   and compares it with the built-in rules. Differences are listed in Settings and the fetched list is used
