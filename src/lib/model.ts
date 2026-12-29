@@ -26,6 +26,11 @@ const MONTH = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "month must be YYYY-MM
 const pct = z.number().min(0).max(500);
 const money = z.number().min(0).max(1000);
 
+export const InterruptionSchema = z
+  .object({ from: DATE, to: DATE })
+  .refine((x) => x.from <= x.to, { message: "interruption end must be on or after start" });
+export type Interruption = z.infer<typeof InterruptionSchema>;
+
 export const SettingsSchema = z.object({
   eg: z.union([z.enum(ENTGELTGRUPPEN), z.literal("custom")]),
   baseRate: money,
@@ -34,6 +39,13 @@ export const SettingsSchema = z.object({
   bzMonths: z.number().int().min(0).max(240),
   bzAuto: z.boolean(),
   bzPct: pct,
+  /** derive Branchenzuschlag step automatically per day from assignmentStart + interruptions */
+  bzByAssignmentDate: z.boolean().default(false),
+  assignmentStart: DATE.optional(),
+  assignmentInterruptions: z.array(InterruptionSchema).max(20).default([]),
+  /** optional § 2 (5) TV BZ Chemie cap based on comparable customer hourly pay */
+  bzCapEnabled: z.boolean().default(false),
+  comparableHourlyPay: money.default(0),
   /** enter the Branchenzuschlag as % of the base rate or as EUR per hour */
   bzMode: z.enum(["pct", "eur"]).default("pct"),
   bzEur: money.default(0),
@@ -139,7 +151,7 @@ export const PayslipSchema = z.object({
 export type Payslip = z.infer<typeof PayslipSchema>;
 
 /** Version of the saved data layout. Bump it and add a migration in storage.ts when the shape changes. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const AppDataSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -160,6 +172,10 @@ export function defaultSettings(today = new Date().toISOString().slice(0, 10)): 
     bzMonths: 0,
     bzAuto: true,
     bzPct: bzPercentFor(eg, 0),
+    bzByAssignmentDate: false,
+    assignmentInterruptions: [],
+    bzCapEnabled: false,
+    comparableHourlyPay: 0,
     bzMode: "pct",
     bzEur: 0,
     bzHours: BZ_HOURS.value,

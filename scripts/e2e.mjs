@@ -249,7 +249,7 @@ await test(browser, "load saved data from an older schema version", async () => 
     await page.getByRole("button", { name: /^\+ Früh/ }).click();
     await page.waitForTimeout(300);
     const data = JSON.parse((await stored(page)) ?? "{}");
-    assert(data.schemaVersion === 4, `schema version is ${data.schemaVersion}`);
+    assert(data.schemaVersion === 5, `schema version is ${data.schemaVersion}`);
     assert(data.shifts.some((s) => s.id === "s1"), "older shift lost in migration");
     assert(data.shifts.length === 2, `expected 2 shifts, got ${data.shifts.length}`);
     assert(data.payslips?.["2026-03"], "older payslip lost in migration");

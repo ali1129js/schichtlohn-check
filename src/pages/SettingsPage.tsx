@@ -5,7 +5,7 @@ import { useI18n } from "@/i18n";
 import { PdfImportError } from "@/import/pdfText";
 import { toLabelMap } from "@/import/preview";
 import { base64ToBytes, importPayslipFile } from "@/import/source";
-import { calcMonth, cents, rates } from "@/lib/calc";
+import { calcMonth, cents, ratesForDate } from "@/lib/calc";
 import { eur, num2, todayISO } from "@/lib/format";
 import { LOCAL_HOLIDAYS, REGIONS, type LocalHolidayId } from "@/lib/holidays";
 import { OPEN_HOLIDAYS_ORIGIN } from "@/lib/holidays-remote";
@@ -69,7 +69,7 @@ export function SettingsPage() {
     if (ok.success) setSettings(ok.data);
   };
   const num = (v: string) => (v === "" ? NaN : Number(v));
-  const rt = rates(st);
+  const rt = ratesForDate(st, today);
   const tableRate = st.eg === "custom" ? null : etvRate(st.eg, today);
   const april2027Rate = st.eg === "custom" ? null : etvRate(st.eg, "2027-04-01");
   const datedPreview = (() => {
@@ -398,6 +398,89 @@ export function SettingsPage() {
           )}
         </fieldset>
 
+        {st.eg !== "custom" && (
+          <div className="stack" style={{ gap: 8 }}>
+            <label className="check">
+              <input
+                id="bz-by-assignment"
+                type="checkbox"
+                checked={st.bzByAssignmentDate}
+                onChange={(e) =>
+                  update({
+                    bzByAssignmentDate: e.target.checked,
+                    ...(e.target.checked && !st.assignmentStart ? { assignmentStart: today } : {}),
+                  })
+                }
+              />
+              <span>{t("settings.bzByAssignmentDate")}</span>
+            </label>
+            <p className="small muted">{t("settings.bzByAssignmentHint")}</p>
+            {st.bzByAssignmentDate && (
+              <div className="stack" style={{ gap: 8 }}>
+                <Field label={t("settings.assignmentStart")} htmlFor="assignment-start" rule={BZ_CHEMIE_RULE}>
+                  <input
+                    id="assignment-start"
+                    type="date"
+                    value={st.assignmentStart ?? ""}
+                    onChange={(e) => update({ assignmentStart: e.target.value || undefined })}
+                  />
+                </Field>
+                <div className="stack" style={{ gap: 6 }}>
+                  <span className="small" style={{ fontWeight: 600 }}>{t("settings.interruptionsTitle")}</span>
+                  {st.assignmentInterruptions.map((inter, idx) => (
+                    <div key={idx} className="row" style={{ gap: 6 }}>
+                      <label className="small">
+                        {t("settings.interruptionFrom")}{" "}
+                        <input
+                          type="date"
+                          value={inter.from}
+                          onChange={(e) => {
+                            const next = st.assignmentInterruptions.map((x, i) => (i === idx ? { ...x, from: e.target.value, to: x.to < e.target.value ? e.target.value : x.to } : x));
+                            update({ assignmentInterruptions: next });
+                          }}
+                        />
+                      </label>
+                      <label className="small">
+                        {t("settings.interruptionTo")}{" "}
+                        <input
+                          type="date"
+                          value={inter.to}
+                          onChange={(e) => {
+                            const next = st.assignmentInterruptions.map((x, i) => (i === idx ? { ...x, to: e.target.value } : x));
+                            update({ assignmentInterruptions: next });
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => update({ assignmentInterruptions: st.assignmentInterruptions.filter((_, i) => i !== idx) })}
+                      >
+                        {t("settings.interruptionRemove")}
+                      </button>
+                    </div>
+                  ))}
+                  <div>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() =>
+                        update({
+                          assignmentInterruptions: [...st.assignmentInterruptions, { from: st.assignmentStart ?? today, to: st.assignmentStart ?? today }],
+                        })
+                      }
+                    >
+                      {t("settings.interruptionAdd")}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {!st.bzByAssignmentDate && (
+        <>
         <Field label={t("settings.bzMonths")} htmlFor="bzm" rule={BZ_CHEMIE_RULE} hint={t("settings.bzMonthsHint")}>
           <input id="bzm" type="number" min="0" max="240" step="1" value={st.bzMonths} onChange={(e) => update({ bzMonths: Math.round(num(e.target.value)) })} />
         </Field>
@@ -430,6 +513,39 @@ export function SettingsPage() {
             <input id="bze" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={st.bzEur} onChange={(e) => update({ bzEur: num(e.target.value) })} />
           </Field>
         )}
+        </>
+        )}
+
+        <div className="stack" style={{ gap: 6 }}>
+          <label className="check">
+            <input
+              id="bz-cap-enable"
+              type="checkbox"
+              checked={st.bzCapEnabled}
+              onChange={(e) => update({ bzCapEnabled: e.target.checked })}
+            />
+            <span>{t("settings.bzCapEnable")}</span>
+          </label>
+          <p className="small muted">{t("settings.bzCapHint")}</p>
+          {st.bzCapEnabled && (
+            <Field
+              label={t("settings.comparablePay")}
+              htmlFor="comparable-pay"
+              hint={t("settings.bzCapPreview", { uncapped: num2(rt.uncappedBz), capped: num2(rt.bz) })}
+            >
+              <input
+                id="comparable-pay"
+                type="number"
+                min="0"
+                max="1000"
+                step="0.01"
+                inputMode="decimal"
+                value={st.comparableHourlyPay}
+                onChange={(e) => update({ comparableHourlyPay: num(e.target.value) })}
+              />
+            </Field>
+          )}
+        </div>
       </section>
 
       <section className="card stack">

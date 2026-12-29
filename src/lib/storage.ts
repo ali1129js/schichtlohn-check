@@ -28,6 +28,18 @@ export const MIGRATIONS: Record<number, (d: Json) => Json> = {
       followTariffByDate: false,
     },
   }),
+  // 4 -> 5: assignment-dated Branchenzuschlag and optional cap added; existing users keep manual BZ behaviour
+  4: (d) => ({
+    ...d,
+    schemaVersion: 5,
+    settings: {
+      ...(d.settings && typeof d.settings === "object" ? (d.settings as Json) : {}),
+      bzByAssignmentDate: false,
+      assignmentInterruptions: [],
+      bzCapEnabled: false,
+      comparableHourlyPay: 0,
+    },
+  }),
 };
 
 export function schemaVersionOf(d: unknown): number | null {

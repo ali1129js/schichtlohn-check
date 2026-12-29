@@ -306,5 +306,20 @@
   "settings.followTariffPreviewRates": "Today {todayRate} €/h, from 01.04.2027 {nextRate} €/h (instead of fixed {fixedRate} €/h).",
   "settings.followTariffPreviewDiff": "Difference across your saved months ({months}): {diff} gross.",
   "settings.followTariffPreviewSame": "Your saved shifts stay the same; future tariff increases apply automatically.",
-  "settings.followTariffEnable": "Enable now"
+  "settings.followTariffEnable": "Enable now",
+  "settings.bzByAssignmentDate": "Advance Branchenzuschlag from assignment start date",
+  "settings.bzByAssignmentHint": "Derives completed months for each day under TV BZ Chemie (steps after 3, 5, 7, 9 and 15 months). Interruptions up to 3 months pause the count; longer ones restart.",
+  "settings.assignmentStart": "Assignment start date",
+  "settings.interruptionsTitle": "Interruptions (optional)",
+  "settings.interruptionFrom": "From",
+  "settings.interruptionTo": "To",
+  "settings.interruptionAdd": "Add interruption",
+  "settings.interruptionRemove": "Remove",
+  "settings.bzCapEnable": "Cap Branchenzuschlag by comparable customer pay (§ 2 (5) TV BZ Chemie)",
+  "settings.bzCapHint": "Before 15 completed months capped at 90 % of comparable customer hourly pay; from 15 months capped at 100 %. The base rate is never reduced.",
+  "settings.comparablePay": "Comparable customer hourly pay (€/h)",
+  "settings.bzCapPreview": "Uncapped: {uncapped} €/h · Capped: {capped} €/h",
+  "pay.nextBzStep": "Next Branchenzuschlag step: {pct} % on {date} (after {months} completed months).",
+  "pay.maxBzStep": "Highest Branchenzuschlag step reached ({pct} %).",
+  "pay.bzCapNotice": "§ 2 (5) TV BZ Chemie cap active: uncapped {uncapped} €/h, capped {capped} €/h (comparable pay {comparable} €/h)."
 }

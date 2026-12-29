@@ -83,6 +83,18 @@ const TariffsSchema = z.object({
   bzChemie: z.object({
     ...RuleMeta,
     steps: z.array(z.object({ fromMonths: z.number().int().min(0), pct: z.record(z.enum(["EG1-2b", "EG3-5", "EG6-9"]), Pct) })).min(1),
+    interruption: z.object({
+      pauseUpToMonths: z.number().int().positive(),
+      restartOverMonths: z.number().int().positive(),
+      source: z.string().min(1),
+    }),
+    cap: z.object({
+      beforeMonths: z.number().int().positive(),
+      beforeDiscountPct: Pct,
+      fromMonths: z.number().int().positive(),
+      fromDiscountPct: Pct,
+      source: z.string().min(1),
+    }),
   }),
   igbceChemieBerlinWest: z.object({
     ...RuleMeta,
@@ -196,6 +208,8 @@ export function bzGroup(eg: Entgeltgruppe): BzGroup {
 
 /** Steps: from `fromMonths` completed months of assignment at the same customer. */
 export const BZ_CHEMIE_STEPS: { fromMonths: number; pct: Record<BzGroup, number> }[] = [...TARIFFS.bzChemie.steps].sort((x, y) => x.fromMonths - y.fromMonths);
+export const BZ_CHEMIE_INTERRUPTION: { pauseUpToMonths: number; restartOverMonths: number; source: string } = TARIFFS.bzChemie.interruption;
+export const BZ_CHEMIE_CAP: { beforeMonths: number; beforeDiscountPct: number; fromMonths: number; fromDiscountPct: number; source: string } = TARIFFS.bzChemie.cap;
 
 const { steps: _s, ...bzMeta } = TARIFFS.bzChemie;
 export const BZ_CHEMIE_RULE: RuleValue<typeof BZ_CHEMIE_STEPS> = { ...bzMeta, value: BZ_CHEMIE_STEPS };

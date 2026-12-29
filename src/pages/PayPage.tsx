@@ -94,6 +94,26 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
           })}
         </div>
       )}
+      {st.bzByAssignmentDate && st.assignmentStart && st.eg !== "custom" && (
+        <div className="alert alert--info" role="note" data-testid="bz-next-step">
+          {r.nextBzStep
+            ? t("pay.nextBzStep", {
+                pct: num2(r.nextBzStep.pct),
+                date: r.nextBzStep.date.split("-").reverse().join("."),
+                months: r.nextBzStep.fromMonths,
+              })
+            : t("pay.maxBzStep", { pct: num2(rt.bzPct) })}
+        </div>
+      )}
+      {st.bzCapEnabled && st.comparableHourlyPay > 0 && r.bzCapped && (
+        <div className="alert alert--info" role="note" data-testid="bz-cap-info">
+          {t("pay.bzCapNotice", {
+            uncapped: num2(r.uncappedBzRate),
+            capped: num2(r.bzRate),
+            comparable: num2(st.comparableHourlyPay),
+          })}
+        </div>
+      )}
       {noShifts && <p className="card muted">{t("pay.noShifts")}</p>}
 
       <section className="card ytd-strip" aria-labelledby="ytd-title" data-testid="ytd-strip">

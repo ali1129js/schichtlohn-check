@@ -117,7 +117,19 @@
           "EG6-9": 24
         }
       }
-    ]
+    ],
+    "interruption": {
+      "pauseUpToMonths": 3,
+      "restartOverMonths": 3,
+      "source": "TV BZ Chemie § 2 (2): interruptions up to 3 months are excluded (pause the count); interruptions over 3 months restart at 0"
+    },
+    "cap": {
+      "beforeMonths": 15,
+      "beforeDiscountPct": 10,
+      "fromMonths": 15,
+      "fromDiscountPct": 0,
+      "source": "TV BZ Chemie § 2 (5): before 15 completed months capped at comparable customer hourly pay minus 10 % (90 %); from 15 completed months capped at 100 % of comparable customer hourly pay"
+    }
   },
   "igbceChemieBerlinWest": {
     "label": "Entgelttabelle IGBCE Chemie Berlin West (Tarifrunde Chemie 2026)",

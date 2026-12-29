@@ -306,5 +306,20 @@
   "settings.followTariffPreviewRates": "Heute {todayRate} €/h, ab 01.04.2027 {nextRate} €/h (statt fest {fixedRate} €/h).",
   "settings.followTariffPreviewDiff": "Änderung über deine gespeicherten Monate ({months}): {diff} brutto.",
   "settings.followTariffPreviewSame": "Deine gespeicherten Schichten bleiben unverändert; künftige Tarifstufen werden automatisch übernommen.",
-  "settings.followTariffEnable": "Jetzt aktivieren"
+  "settings.followTariffEnable": "Jetzt aktivieren",
+  "settings.bzByAssignmentDate": "Branchenzuschlag ab Einsatzbeginn automatisch berechnen",
+  "settings.bzByAssignmentHint": "Berechnet die abgeschlossenen Einsatzmonate pro Tag nach TV BZ Chemie (Stufen nach 3, 5, 7, 9 und 15 Monaten). Unterbrechungen bis 3 Monate pausieren, längere starten neu.",
+  "settings.assignmentStart": "Einsatzbeginn beim Kunden",
+  "settings.interruptionsTitle": "Unterbrechungen (optional)",
+  "settings.interruptionFrom": "Von",
+  "settings.interruptionTo": "Bis",
+  "settings.interruptionAdd": "Unterbrechung hinzufügen",
+  "settings.interruptionRemove": "Entfernen",
+  "settings.bzCapEnable": "Deckelung nach § 2 (5) TV BZ Chemie (Vergleichsentgelt)",
+  "settings.bzCapHint": "Vor 15 Monaten maximal 90 % des vergleichbaren Kundenentgelts; ab 15 Monaten maximal 100 %. Der Grundlohn wird nie gekürzt.",
+  "settings.comparablePay": "Vergleichsentgelt im Kundenbetrieb (€/h)",
+  "settings.bzCapPreview": "Ungedeckelt: {uncapped} €/h · Gedeckelt: {capped} €/h",
+  "pay.nextBzStep": "Nächste Branchenzuschlag-Stufe: {pct} % ab {date} (nach {months} vollen Monaten).",
+  "pay.maxBzStep": "Höchste Branchenzuschlag-Stufe erreicht ({pct} %).",
+  "pay.bzCapNotice": "Deckelung nach § 2 (5) TV BZ Chemie aktiv: ungedeckelt {uncapped} €/h, gedeckelt {capped} €/h (Vergleichsentgelt {comparable} €/h)."
 }
