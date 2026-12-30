@@ -133,6 +133,26 @@ async function setupFromSample(page) {
 
 const stored = (page) => page.evaluate(() => localStorage.getItem("schichtlohn.data.v1"));
 
+// Load the same constant the app uses, so the migration test follows every schema bump.
+async function loadSchemaVersion() {
+  const { build } = await import("vite");
+  const result = await build({
+    root: ROOT,
+    configFile: false,
+    logLevel: "error",
+    resolve: { alias: { "@": path.join(ROOT, "src") } },
+    ssr: { noExternal: true },
+    build: { ssr: path.join(ROOT, "src", "lib", "model.ts"), write: false, target: "node22" },
+  });
+  const output = Array.isArray(result) ? result[0] : result;
+  const chunk = output?.output.find((o) => o.type === "chunk" && o.isEntry);
+  if (!chunk) throw new Error("could not load SCHEMA_VERSION from src/lib/model.ts");
+  const model = await import("data:text/javascript;base64," + Buffer.from(chunk.code).toString("base64"));
+  if (!Number.isInteger(model.SCHEMA_VERSION)) throw new Error("src/lib/model.ts does not export a valid SCHEMA_VERSION");
+  return model.SCHEMA_VERSION;
+}
+const SCHEMA_VERSION = await loadSchemaVersion();
+
 await ensureServer();
 const browser = await chromium.launch({
   executablePath: process.env.CHROME ?? "/usr/bin/google-chrome",
@@ -239,6 +259,7 @@ const V1 = {
 };
 
 await test(browser, "load saved data from an older schema version", async () => {
+  assert(V1.version < SCHEMA_VERSION, "migration fixture must be older than the current schema");
   const { ctx, page } = await newPage(browser, { storage: { "schichtlohn.data.v1": JSON.stringify(V1) } });
   try {
     await page.goto(BASE);
@@ -249,7 +270,9 @@ await test(browser, "load saved data from an older schema version", async () => 
     await page.getByRole("button", { name: /^\+ Früh/ }).click();
     await page.waitForTimeout(300);
     const data = JSON.parse((await stored(page)) ?? "{}");
-    assert(data.schemaVersion === 5, `schema version is ${data.schemaVersion}`);
+    assert(data.schemaVersion === SCHEMA_VERSION, `schema version is ${data.schemaVersion}, expected ${SCHEMA_VERSION}`);
+    const original = await page.evaluate((key) => localStorage.getItem(key), `schichtlohn.data.v1.pre-v${SCHEMA_VERSION}`);
+    assert(original === JSON.stringify(V1), "original older data was not kept as a copy");
     assert(data.shifts.some((s) => s.id === "s1"), "older shift lost in migration");
     assert(data.shifts.length === 2, `expected 2 shifts, got ${data.shifts.length}`);
     assert(data.payslips?.["2026-03"], "older payslip lost in migration");

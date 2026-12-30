@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -83,11 +84,36 @@ function lineHits(line) {
   }
   return out;
 }
+// Skip only local browser-test output that Git ignores. --others excludes tracked files, so a file
+// added with git add -f is still scanned. New untracked files elsewhere are scanned as well.
+// Without Git (or outside a repository), scan everything.
+function ignoredE2eFiles() {
+  if (stdin) return new Set();
+  try {
+    const out = execFileSync("git", ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", "e2e-screenshots"], {
+      cwd: dir,
+      encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return new Set(
+      out
+        .split("\0")
+        .filter((p) => p.startsWith("e2e-screenshots/") && !p.endsWith("/"))
+        .map((p) => path.normalize(p)),
+    );
+  } catch {
+    return new Set();
+  }
+}
+const ignoredE2e = ignoredE2eFiles();
+
 const hits = [];
 function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const full = path.join(d, e.name),
       rel = path.relative(dir, full);
+    if (ignoredE2e.has(path.normalize(rel)) && !e.isDirectory()) continue;
     if (excludes.has(path.normalize(rel)) || SKIP_PATHS.has(path.normalize(rel))) continue;
     if (e.isDirectory()) {
       if (!SKIP_DIRS.has(e.name)) walk(full);
