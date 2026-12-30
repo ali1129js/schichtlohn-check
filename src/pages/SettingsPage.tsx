@@ -6,6 +6,7 @@ import { PdfImportError } from "@/import/pdfText";
 import { toLabelMap } from "@/import/preview";
 import { base64ToBytes, importPayslipFile } from "@/import/source";
 import { calcMonth, cents, ratesForDate } from "@/lib/calc";
+import { experienceOnDate } from "@/lib/experience";
 import { eur, num2, todayISO } from "@/lib/format";
 import { LOCAL_HOLIDAYS, REGIONS, type LocalHolidayId } from "@/lib/holidays";
 import { OPEN_HOLIDAYS_ORIGIN } from "@/lib/holidays-remote";
@@ -20,6 +21,7 @@ import {
   COMBINE_RULE,
   ENTGELTGRUPPEN,
   ETV_RULE,
+  ERFAHRUNGSZUSCHLAG_RULE,
   etvRate,
   HOLIDAY_PCT,
   IGBCE_CHEMIE_GROUPS,
@@ -318,6 +320,64 @@ export function SettingsPage() {
             )}
           </div>
         )}
+
+        <fieldset className="line-fields stack" data-testid="experience-section">
+          <legend>
+            {t("settings.experienceLegend")} <RuleBadge rule={{ ...ERFAHRUNGSZUSCHLAG_RULE, value: ERFAHRUNGSZUSCHLAG_RULE.standard }} compact />
+          </legend>
+          <label className="check">
+            <input
+              id="experience-enabled"
+              type="checkbox"
+              checked={st.experienceEnabled}
+              onChange={(e) => update({ experienceEnabled: e.target.checked })}
+            />
+            <span>{t("settings.experienceEnable")}</span>
+          </label>
+          <p className="small muted">{t("settings.experienceHint")}</p>
+          {st.experienceEnabled && (
+            <div className="stack" style={{ gap: 8 }}>
+              <Field label={t("settings.employmentStart")} htmlFor="employment-start">
+                <input
+                  id="employment-start"
+                  type="date"
+                  value={st.employmentStart ?? ""}
+                  onChange={(e) => update({ employmentStart: e.target.value || undefined })}
+                />
+              </Field>
+              <Field label={t("settings.assignmentStart")} htmlFor="experience-assignment-start" hint={t("settings.experienceAssignmentHint")}>
+                <input
+                  id="experience-assignment-start"
+                  type="date"
+                  value={st.assignmentStart ?? ""}
+                  onChange={(e) => update({ assignmentStart: e.target.value || undefined })}
+                />
+              </Field>
+              <Field label={t("settings.experienceRule")} htmlFor="experience-rule">
+                <select
+                  id="experience-rule"
+                  value={st.experienceRule}
+                  onChange={(e) => update({ experienceRule: e.target.value as Settings["experienceRule"] })}
+                >
+                  <option value="standard">{t("settings.experienceRuleStandard")}</option>
+                  <option value="transitional">{t("settings.experienceRuleTransitional")}</option>
+                </select>
+              </Field>
+              <p className="small muted" data-testid="experience-preview">
+                {(() => {
+                  const base = st.followTariffByDate && st.eg !== "custom" ? (etvRate(st.eg, today) ?? st.baseRate) : st.baseRate;
+                  const ex = experienceOnDate(st, today, base);
+                  if (ex.kind === "none") return t("settings.experienceNone");
+                  return t("settings.experienceToday", { supplement: num2(ex.supplement), resulting: num2(ex.resulting) });
+                })()}
+              </p>
+              {st.experienceRule === "transitional" && today >= ERFAHRUNGSZUSCHLAG_RULE.transitional.standardFrom && (
+                <p className="small muted">{t("settings.experienceSwitched")}</p>
+              )}
+              <p className="small muted">{t("settings.experienceBzUnconfirmed")}</p>
+            </div>
+          )}
+        </fieldset>
 
         <fieldset className="line-fields stack">
           <legend>

@@ -321,5 +321,22 @@
   "settings.bzCapPreview": "Ungedeckelt: {uncapped} €/h · Gedeckelt: {capped} €/h",
   "pay.nextBzStep": "Nächste Branchenzuschlag-Stufe: {pct} % ab {date} (nach {months} vollen Monaten).",
   "pay.maxBzStep": "Höchste Branchenzuschlag-Stufe erreicht ({pct} %).",
-  "pay.bzCapNotice": "Deckelung nach § 2 (5) TV BZ Chemie aktiv: ungedeckelt {uncapped} €/h, gedeckelt {capped} €/h (Vergleichsentgelt {comparable} €/h)."
+  "pay.bzCapNotice": "Deckelung nach § 2 (5) TV BZ Chemie aktiv: ungedeckelt {uncapped} €/h, gedeckelt {capped} €/h (Vergleichsentgelt {comparable} €/h).",
+  "settings.experienceLegend": "Erfahrungszuschlag (optional)",
+  "settings.experienceEnable": "Erfahrungszuschlag berechnen",
+  "settings.experienceHint": "Standardmäßig aus. Der reguläre Zuschlag beträgt 1,5 % nach 9 Monaten oder 3 % nach 12 Monaten beim selben Kunden, und nur wenn das Arbeitsverhältnis selbst 12 Monate besteht (§ 3 ETV DGB/GVP).",
+  "settings.employmentStart": "Beginn des Arbeitsverhältnisses",
+  "settings.experienceAssignmentHint": "Derselbe Einsatzbeginn wie bei der Einstellung zum Branchenzuschlag.",
+  "settings.experienceRule": "Regel",
+  "settings.experienceRuleStandard": "Reguläre Regel (§ 3 ETV)",
+  "settings.experienceRuleTransitional": "Übergangsregelung für frühere iGZ-Mitglieder (bis 30.06.2027)",
+  "settings.experienceNone": "Heute gilt kein Erfahrungszuschlag.",
+  "settings.experienceToday": "Heute: +{supplement} €/h, resultierender Stundenlohn {resulting} €.",
+  "settings.experienceSwitched": "Ab 01.07.2027 endet die Übergangsregelung, daher gilt die reguläre Regel.",
+  "settings.experienceBzUnconfirmed": "Unbestätigt: ob der Branchenzuschlag vom Stundenlohn einschließlich Erfahrungszuschlag berechnet wird. Diese App wendet den Prozentsatz des Branchenzuschlags auf den resultierenden Satz an.",
+  "pay.experienceIncluded": "Der Grundlohn enthält den Erfahrungszuschlag (+{supplement} €/h). Resultierender Stundenlohn {resulting} €, passend zur veröffentlichten Tabelle, wenn der Tabellensatz verwendet wird.",
+  "pay.experienceNone": "Der Erfahrungszuschlag ist eingeschaltet, gilt aber am letzten Tag dieses Monats nicht.",
+  "pay.experienceBzUnconfirmed": "Unbestätigt: Der Branchenzuschlag wird von diesem resultierenden Satz berechnet.",
+  "pay.experienceSwitched": "Die Übergangsregelung für frühere iGZ-Mitglieder endete am 30.06.2027, daher gilt die reguläre Regel.",
+  "pay.noteExcludedWithoutExperience": "Nicht enthalten: Tarifurlaub, Freizeitauszahlung, Fahrgeld, Einmalzahlungen. Vergleiche diese im Reiter Abrechnung."
 }

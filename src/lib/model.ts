@@ -43,6 +43,11 @@ export const SettingsSchema = z.object({
   bzByAssignmentDate: z.boolean().default(false),
   assignmentStart: DATE.optional(),
   assignmentInterruptions: z.array(InterruptionSchema).max(20).default([]),
+  /** optional Erfahrungszuschlag; off by default so existing totals stay unchanged */
+  experienceEnabled: z.boolean().default(false),
+  employmentStart: DATE.optional(),
+  /** standard § 3 ETV, or the transitional former-iGZ allowance until 30.06.2027 */
+  experienceRule: z.enum(["standard", "transitional"]).default("standard"),
   /** optional § 2 (5) TV BZ Chemie cap based on comparable customer hourly pay */
   bzCapEnabled: z.boolean().default(false),
   comparableHourlyPay: money.default(0),
@@ -151,7 +156,7 @@ export const PayslipSchema = z.object({
 export type Payslip = z.infer<typeof PayslipSchema>;
 
 /** Version of the saved data layout. Bump it and add a migration in storage.ts when the shape changes. */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export const AppDataSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -174,6 +179,8 @@ export function defaultSettings(today = new Date().toISOString().slice(0, 10)): 
     bzPct: bzPercentFor(eg, 0),
     bzByAssignmentDate: false,
     assignmentInterruptions: [],
+    experienceEnabled: false,
+    experienceRule: "standard",
     bzCapEnabled: false,
     comparableHourlyPay: 0,
     bzMode: "pct",

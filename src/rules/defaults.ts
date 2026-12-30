@@ -77,8 +77,43 @@ const TariffsSchema = z.object({
     /** First date the ETV can be terminated (ETV DGB/GVP § 5). */
     firstPossibleTermination: IsoDate,
     tables: z
-      .array(z.object({ validFrom: IsoDate, validTo: IsoDate.nullable(), rates: z.record(z.enum(ENTGELTGRUPPEN), z.number().positive().max(200)) }))
+      .array(z.object({
+        validFrom: IsoDate,
+        validTo: IsoDate.nullable(),
+        rates: z.record(z.enum(ENTGELTGRUPPEN), z.number().positive().max(200)),
+        /** Published resulting hourly rates including Erfahrungszuschlag or the transitional allowance. */
+        experience: z.record(
+          z.enum(ENTGELTGRUPPEN),
+          z.object({
+            pct15: z.number().positive().max(200),
+            pct30: z.number().positive().max(200),
+            allowance: z.number().positive().max(200),
+          }),
+        ).optional(),
+      }))
       .min(1),
+  }),
+  erfahrungszuschlag: z.object({
+    ...RuleMeta,
+    standard: z.object({
+      employmentMonths: z.number().int().positive(),
+      assignmentMonths15: z.number().int().positive(),
+      assignmentMonths30: z.number().int().positive(),
+      pct15: Pct,
+      pct30: Pct,
+    }),
+    transitional: z.object({
+      employmentMonths: z.number().int().positive(),
+      assignmentMonths: z.number().int().positive(),
+      endsOn: IsoDate,
+      standardFrom: IsoDate,
+      allowanceEg1to4: z.number().positive().max(10),
+      allowanceEg5to9: z.number().positive().max(10),
+    }),
+    branchenzuschlagInteraction: z.object({
+      confirmed: z.boolean(),
+      note: z.string().min(1),
+    }),
   }),
   bzChemie: z.object({
     ...RuleMeta,
@@ -166,10 +201,12 @@ export const TARIFFS = load(CheckedTariffsSchema, tariffsJson, "tariffs.json");
 const S3B_DATA = load(CheckedS3bSchema, s3bJson, "s3b.json");
 
 /** Hourly table rates (EUR, without Erfahrungszuschlag), ETV DGB/GVP Anlage. */
-export const ETV_TABLES: { validFrom: string; validTo: string | null; rates: Record<Entgeltgruppe, number> }[] = TARIFFS.etv.tables;
+export const ETV_TABLES: (typeof TARIFFS.etv.tables) = TARIFFS.etv.tables;
 
 const { tables: _t, ...etvMeta } = TARIFFS.etv;
 export const ETV_RULE: RuleValue<typeof ETV_TABLES> = { ...etvMeta, value: ETV_TABLES };
+
+export const ERFAHRUNGSZUSCHLAG_RULE = TARIFFS.erfahrungszuschlag;
 
 /** First date the ETV DGB/GVP can be terminated (30.09.2027). */
 export const ETV_FIRST_TERMINATION: string = TARIFFS.etv.firstPossibleTermination;

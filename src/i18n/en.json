@@ -321,5 +321,22 @@
   "settings.bzCapPreview": "Uncapped: {uncapped} €/h · Capped: {capped} €/h",
   "pay.nextBzStep": "Next Branchenzuschlag step: {pct} % on {date} (after {months} completed months).",
   "pay.maxBzStep": "Highest Branchenzuschlag step reached ({pct} %).",
-  "pay.bzCapNotice": "§ 2 (5) TV BZ Chemie cap active: uncapped {uncapped} €/h, capped {capped} €/h (comparable pay {comparable} €/h)."
+  "pay.bzCapNotice": "§ 2 (5) TV BZ Chemie cap active: uncapped {uncapped} €/h, capped {capped} €/h (comparable pay {comparable} €/h).",
+  "settings.experienceLegend": "Erfahrungszuschlag (optional)",
+  "settings.experienceEnable": "Calculate the Erfahrungszuschlag",
+  "settings.experienceHint": "Off by default. The standard supplement is 1.5 % after 9 months or 3 % after 12 months at the same customer, and only once the employment itself has lasted 12 months (§ 3 ETV DGB/GVP).",
+  "settings.employmentStart": "Employment start date",
+  "settings.experienceAssignmentHint": "Same assignment start date as the Branchenzuschlag setting.",
+  "settings.experienceRule": "Rule",
+  "settings.experienceRuleStandard": "Standard rule (§ 3 ETV)",
+  "settings.experienceRuleTransitional": "Transitional former-iGZ allowance (until 30.06.2027)",
+  "settings.experienceNone": "No Erfahrungszuschlag applies today.",
+  "settings.experienceToday": "Today: +{supplement} €/h, resulting hourly rate {resulting} €.",
+  "settings.experienceSwitched": "From 01.07.2027 the transitional rule ends, so the standard rule is used.",
+  "settings.experienceBzUnconfirmed": "Unconfirmed: whether the Branchenzuschlag is calculated on the rate including the Erfahrungszuschlag. This app applies the Branchenzuschlag percentage to the resulting rate.",
+  "pay.experienceIncluded": "Grundlohn includes the Erfahrungszuschlag (+{supplement} €/h). Resulting hourly rate {resulting} €, matching the published table when the table rate is used.",
+  "pay.experienceNone": "Erfahrungszuschlag is enabled, but it does not apply on the last day of this month.",
+  "pay.experienceBzUnconfirmed": "Unconfirmed: the Branchenzuschlag is calculated on this resulting rate.",
+  "pay.experienceSwitched": "The transitional former-iGZ allowance ended on 30.06.2027, so the standard rule is used.",
+  "pay.noteExcludedWithoutExperience": "Not included: Tarifurlaub, Freizeitauszahlung, Fahrgeld, one-off payments. Compare those on the Payslip tab."
 }

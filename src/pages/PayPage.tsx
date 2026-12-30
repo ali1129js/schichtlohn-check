@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MonthNav } from "@/components/MonthNav";
 import { useI18n } from "@/i18n";
 import { calcMonth, monthDates, ratesForDate } from "@/lib/calc";
+import { experienceOnDate } from "@/lib/experience";
 import { eur, hours, num2 } from "@/lib/format";
 import { downloadPaySummaryMarkdown } from "@/lib/download";
 import { formatPaySummaryMarkdown } from "@/lib/paySummaryMarkdown";
@@ -9,7 +10,7 @@ import { regionLabel } from "@/lib/holidays";
 import { yearToDateTotals } from "@/lib/yearTotals";
 import { compareWithPreviousMonth } from "@/lib/monthCompare";
 import { formatMonthLabel } from "@/i18n";
-import { ETV_FIRST_TERMINATION, isAfterEtvTermination } from "@/rules/defaults";
+import { ETV_FIRST_TERMINATION, etvRate, isAfterEtvTermination } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
 
 export function GrossOnlyNotice() {
@@ -315,7 +316,20 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
             })}
           </li>
           <li>{t("pay.noteS3b", { grundlohn: num2(rt.grundlohn) })}</li>
-          <li>{t("pay.noteExcluded")}</li>
+          {st.experienceEnabled && (() => {
+            const end = mDates[mDates.length - 1]!;
+            const base = st.followTariffByDate && st.eg !== "custom" ? (etvRate(st.eg, end) ?? st.baseRate) : st.baseRate;
+            const ex = experienceOnDate(st, end, base);
+            if (ex.kind === "none") return <li>{t("pay.experienceNone")}</li>;
+            return (
+              <li data-testid="experience-note">
+                {t("pay.experienceIncluded", { supplement: num2(ex.supplement), resulting: num2(ex.resulting) })}{" "}
+                {t("pay.experienceBzUnconfirmed")}
+                {ex.switchedToStandard ? " " + t("pay.experienceSwitched") : ""}
+              </li>
+            );
+          })()}
+          <li>{st.experienceEnabled ? t("pay.noteExcludedWithoutExperience") : t("pay.noteExcluded")}</li>
         </ul>
       </section>
     </>

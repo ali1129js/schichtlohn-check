@@ -24,6 +24,58 @@
           "9": 28.7,
           "2a": 15.29,
           "2b": 15.69
+        },
+        "experience": {
+          "1": {
+            "pct15": 15.18,
+            "pct30": 15.41,
+            "allowance": 15.16
+          },
+          "2a": {
+            "pct15": 15.52,
+            "pct30": 15.75,
+            "allowance": 15.49
+          },
+          "2b": {
+            "pct15": 15.93,
+            "pct30": 16.16,
+            "allowance": 15.89
+          },
+          "3": {
+            "pct15": 16.94,
+            "pct30": 17.19,
+            "allowance": 16.89
+          },
+          "4": {
+            "pct15": 17.91,
+            "pct30": 18.18,
+            "allowance": 17.85
+          },
+          "5": {
+            "pct15": 20.08,
+            "pct30": 20.37,
+            "allowance": 20.13
+          },
+          "6": {
+            "pct15": 22.3,
+            "pct30": 22.63,
+            "allowance": 22.32
+          },
+          "7": {
+            "pct15": 25.94,
+            "pct30": 26.33,
+            "allowance": 25.91
+          },
+          "8": {
+            "pct15": 27.77,
+            "pct30": 28.18,
+            "allowance": 27.71
+          },
+          "9": {
+            "pct15": 29.13,
+            "pct30": 29.56,
+            "allowance": 29.05
+          }
         }
       },
       {
@@ -40,6 +92,58 @@
           "9": 29.42,
           "2a": 15.67,
           "2b": 16.08
+        },
+        "experience": {
+          "1": {
+            "pct15": 15.56,
+            "pct30": 15.79,
+            "allowance": 15.53
+          },
+          "2a": {
+            "pct15": 15.91,
+            "pct30": 16.14,
+            "allowance": 15.87
+          },
+          "2b": {
+            "pct15": 16.32,
+            "pct30": 16.56,
+            "allowance": 16.28
+          },
+          "3": {
+            "pct15": 17.37,
+            "pct30": 17.62,
+            "allowance": 17.31
+          },
+          "4": {
+            "pct15": 18.36,
+            "pct30": 18.63,
+            "allowance": 18.29
+          },
+          "5": {
+            "pct15": 20.57,
+            "pct30": 20.88,
+            "allowance": 20.62
+          },
+          "6": {
+            "pct15": 22.86,
+            "pct30": 23.2,
+            "allowance": 22.87
+          },
+          "7": {
+            "pct15": 26.59,
+            "pct30": 26.99,
+            "allowance": 26.55
+          },
+          "8": {
+            "pct15": 28.46,
+            "pct30": 28.88,
+            "allowance": 28.39
+          },
+          "9": {
+            "pct15": 29.86,
+            "pct30": 30.3,
+            "allowance": 29.77
+          }
         }
       },
       {
@@ -56,6 +160,58 @@
           "9": 30.45,
           "2a": 16.22,
           "2b": 16.64
+        },
+        "experience": {
+          "1": {
+            "pct15": 16.11,
+            "pct30": 16.35,
+            "allowance": 16.07
+          },
+          "2a": {
+            "pct15": 16.46,
+            "pct30": 16.71,
+            "allowance": 16.42
+          },
+          "2b": {
+            "pct15": 16.89,
+            "pct30": 17.14,
+            "allowance": 16.84
+          },
+          "3": {
+            "pct15": 17.98,
+            "pct30": 18.24,
+            "allowance": 17.91
+          },
+          "4": {
+            "pct15": 19.0,
+            "pct30": 19.28,
+            "allowance": 18.92
+          },
+          "5": {
+            "pct15": 21.29,
+            "pct30": 21.61,
+            "allowance": 21.33
+          },
+          "6": {
+            "pct15": 23.66,
+            "pct30": 24.01,
+            "allowance": 23.66
+          },
+          "7": {
+            "pct15": 27.53,
+            "pct30": 27.93,
+            "allowance": 27.47
+          },
+          "8": {
+            "pct15": 29.46,
+            "pct30": 29.89,
+            "allowance": 29.37
+          },
+          "9": {
+            "pct15": 30.91,
+            "pct30": 31.36,
+            "allowance": 30.8
+          }
         }
       }
     ]
@@ -337,5 +493,32 @@
         }
       }
     ]
+  },
+  "erfahrungszuschlag": {
+    "label": "Erfahrungszuschlag (ETV DGB/GVP § 3) and transitional former-iGZ allowance",
+    "source": "Entgelttarifvertrag DGB/GVP of 12.09.2025, § 3, Anhang Übergangsregelung zu § 3, and the annex tables with Erfahrungszuschlag and with einsatzbezogener Zulage, published by the DGB",
+    "sourceUrl": "https://www.dgb.de/fileadmin/download_center/Uploads/2025-09-12_Entgelttarifvertrag_DGB-GVP_ab_01012026.pdf",
+    "asOf": "2026-12-30",
+    "verified": true,
+    "kind": "exact",
+    "standard": {
+      "employmentMonths": 12,
+      "assignmentMonths15": 9,
+      "assignmentMonths30": 12,
+      "pct15": 1.5,
+      "pct30": 3.0
+    },
+    "transitional": {
+      "employmentMonths": 14,
+      "assignmentMonths": 9,
+      "endsOn": "2027-06-30",
+      "standardFrom": "2027-07-01",
+      "allowanceEg1to4": 0.2,
+      "allowanceEg5to9": 0.35
+    },
+    "branchenzuschlagInteraction": {
+      "confirmed": false,
+      "note": "TV BZ Chemie § 2 (3) calculates the Branchenzuschlag as a percentage of the Stundentabellenentgelt. The public text does not say whether that table wage includes the Erfahrungszuschlag. When the supplement is enabled, this app adds it to the base rate, so the Branchenzuschlag percentage is applied to the resulting rate. That interaction is unconfirmed."
+    }
   }
 }

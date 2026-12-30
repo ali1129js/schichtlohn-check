@@ -1,5 +1,6 @@
 import { etvRate, S3B } from "@/rules/defaults";
 import { applyBzCap, bzPercentOnDate, nextBzStepOn, type NextBzStep } from "./assignment";
+import { experienceOnDate } from "./experience";
 import { easterSunday, holidayName, type LocalHolidayId, type Region } from "./holidays";
 import type { Settings, Shift } from "./model";
 import { addDays, berlinToUtc, MIN, parseHHMM, utcToBerlin, weekday, type ISODate } from "./time";
@@ -166,10 +167,8 @@ export function monthDates(month: string): ISODate[] {
 
 /** Base hourly rate valid on local date isoDate. Custom rates and manual fixed rates are never overwritten. */
 export function baseRateForDate(st: Settings, isoDate: ISODate): number {
-  if (st.followTariffByDate && st.eg !== "custom") {
-    return etvRate(st.eg, isoDate) ?? st.baseRate;
-  }
-  return st.baseRate;
+  const base = st.followTariffByDate && st.eg !== "custom" ? (etvRate(st.eg, isoDate) ?? st.baseRate) : st.baseRate;
+  return experienceOnDate(st, isoDate, base).resulting;
 }
 
 /** Hourly rates valid on local date isoDate (including dated ETV base rate, dated BZ step, and optional § 2 (5) cap). */

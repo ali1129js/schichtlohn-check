@@ -40,6 +40,16 @@ export const MIGRATIONS: Record<number, (d: Json) => Json> = {
       comparableHourlyPay: 0,
     },
   }),
+  // 5 -> 6: optional Erfahrungszuschlag; existing users keep it off, so totals do not change
+  5: (d) => ({
+    ...d,
+    schemaVersion: 6,
+    settings: {
+      ...(d.settings && typeof d.settings === "object" ? (d.settings as Json) : {}),
+      experienceEnabled: false,
+      experienceRule: "standard",
+    },
+  }),
 };
 
 export function schemaVersionOf(d: unknown): number | null {
