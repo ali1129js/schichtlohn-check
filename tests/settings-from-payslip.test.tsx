@@ -167,9 +167,9 @@ describe("SettingsPage: Basic vs Advanced and Setup from payslip", () => {
     // Click Try sample payslip -> shows preview -> Apply detected settings
     await user.click(screen.getByRole("button", { name: /Try sample payslip/i }));
     const preview = await screen.findByTestId("payslip-setup-preview");
-    expect(within(preview).getByText("17,11 €/h")).toBeTruthy();
-    expect(within(preview).getByText("EG 3")).toBeTruthy();
-    expect(within(preview).getByText("3,42 €/h")).toBeTruthy();
+    expect((within(preview).getByLabelText("Detected value for Base hourly rate") as HTMLInputElement).value).toBe("17,11 €/h");
+    expect((within(preview).getByLabelText("Detected value for Entgeltgruppe") as HTMLInputElement).value).toBe("EG 3");
+    expect((within(preview).getByLabelText("Detected value for Branchenzuschlag") as HTMLInputElement).value).toBe("3,42 €/h");
 
     await user.click(within(preview).getByRole("button", { name: /Apply detected settings/i }));
 

@@ -128,7 +128,7 @@ async function setupFromSample(page) {
   const preview = page.getByTestId("payslip-setup-preview");
   await preview.waitFor({ timeout: 30000 });
   await preview.getByRole("button", { name: "Apply detected settings" }).click();
-  await page.getByText(/Applied \d+ detected setting/).waitFor();
+  await page.getByText(/Applied \d+ selected setting/).waitFor();
 }
 
 const stored = (page) => page.evaluate(() => localStorage.getItem("schichtlohn.data.v1"));

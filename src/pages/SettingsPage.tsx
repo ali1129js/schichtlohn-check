@@ -1,5 +1,5 @@
 import { OCR_CONFIG } from "@/ocr/config";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { RuleBadge } from "@/components/RuleBadge";
 import { useI18n } from "@/i18n";
 import { PdfImportError } from "@/import/pdfText";
@@ -12,6 +12,8 @@ import { LOCAL_HOLIDAYS, REGIONS, type LocalHolidayId } from "@/lib/holidays";
 import { OPEN_HOLIDAYS_ORIGIN } from "@/lib/holidays-remote";
 import { defaultSettings, SettingsSchema, type Settings } from "@/lib/model";
 import { inferSettingsFromPayslip, type InferredSettings } from "@/lib/settingsFromPayslip";
+import { PayslipSetupPreview, validateSettings } from "@/components/PayslipSetupPreview";
+import { browserKV, DATA_KEY, saveData } from "@/lib/storage";
 import {
   AZK_PAYOUT_BASE,
   BASE_HOURS_MODE,
@@ -57,6 +59,13 @@ function Field({ label, htmlFor, rule, children, hint }: { label: string; htmlFo
   );
 }
 
+
+function appliedCount(patch: Partial<Settings>): number {
+  const keys = new Set<string>();
+  for (const k of Object.keys(patch)) keys.add(k === "bzAuto" || k === "bzMode" || k === "bzEur" ? "bz" : k);
+  return keys.size;
+}
+
 export function SettingsPage() {
   const { data, setSettings } = useData();
   const { t } = useI18n();
@@ -99,7 +108,8 @@ export function SettingsPage() {
   const [setupBusy, setSetupBusy] = useState(false);
   const [setupDrag, setSetupDrag] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
-  const [setupFile, setSetupFile] = useState<string | null>(null);
+  const [undoSettings, setUndoSettings] = useState<Settings | null>(null);
+  const appliedRef = useRef<Settings | null>(null);
   const [inferred, setInferred] = useState<InferredSettings | null>(null);
   const [setupDone, setSetupDone] = useState<string | null>(null);
 
@@ -118,7 +128,6 @@ export function SettingsPage() {
           return startOcr(OCR_CONFIG, detectEnv({ graniteDocling: st.ocrVlm }));
         },
       });
-      setSetupFile(name);
       setInferred(inferSettingsFromPayslip(imported.parsed, st));
     } catch (e) {
       setSetupError(e instanceof PdfImportError ? e.message : `Could not read payslip (${e instanceof Error ? e.message : "unknown error"}).`);
@@ -135,11 +144,44 @@ export function SettingsPage() {
       return { bytes: base64ToBytes(SAMPLE_PAYSLIP_PDF_BASE64), name: "Musterabrechnung-03-2026.pdf" };
     });
 
-  const applyDetected = () => {
-    if (!inferred) return;
-    update(inferred.patch);
-    setSetupDone(t("settings.setupApplied", { count: inferred.changes.length, file: setupFile ?? "payslip" }));
+  // SL-38: undo stays available until another setting changes or the page is left.
+  useEffect(() => {
+    if (undoSettings && appliedRef.current && JSON.stringify(st) !== JSON.stringify(appliedRef.current)) {
+      setUndoSettings(null);
+      appliedRef.current = null;
+    }
+  }, [st, undoSettings]);
+
+  const applyDetected = (patch: Partial<Settings>): string | null => {
+    let next = { ...st, ...patch };
+    if (next.bzAuto && next.eg !== "custom") next = { ...next, bzPct: bzPercentFor(next.eg, next.bzMonths) };
+    const valid = validateSettings(next);
+    if (!valid) return t("setupReview.invalidResult");
+    try {
+      // Check that the result can be written before changing the settings in memory.
+      const probe = browserKV();
+      const before = probe.getItem(DATA_KEY);
+      saveData(probe, { ...data, settings: valid });
+      if (before !== null) probe.setItem(DATA_KEY, before);
+      else localStorage.removeItem(DATA_KEY);
+    } catch (e) {
+      return t("setupReview.saveFailed", { name: e instanceof Error ? e.message : "" });
+    }
+    const previous = st;
+    setSettings(valid);
+    appliedRef.current = valid;
+    setUndoSettings(previous);
+    setSetupDone(t("setupReview.applied", { count: appliedCount(patch) }));
     setInferred(null);
+    return null;
+  };
+
+  const undoDetected = () => {
+    if (!undoSettings) return;
+    setSettings(undoSettings);
+    setUndoSettings(null);
+    appliedRef.current = null;
+    setSetupDone(t("setupReview.undone"));
   };
 
   return (
@@ -188,56 +230,24 @@ export function SettingsPage() {
         {setupDone && (
           <div role="status" className="alert alert--ok">
             {setupDone}
+            {undoSettings && (
+              <button type="button" className="btn" onClick={undoDetected}>
+                {t("setupReview.undo")}
+              </button>
+            )}
           </div>
         )}
         {inferred && (
-          <div className="stack" data-testid="payslip-setup-preview">
+          <div className="stack">
             <p className="small">
-              <strong>{t("settings.setupDetected", { file: setupFile ?? "" })}</strong>
+              <strong>{t("settings.setupDetectedNoFile")}</strong>
             </p>
-            {inferred.changes.length > 0 ? (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t("settings.setupColSetting")}</th>
-                      <th scope="col">{t("settings.setupColDetected")}</th>
-                      <th scope="col">{t("settings.setupColSource")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {inferred.changes.map((c) => (
-                      <tr key={c.key}>
-                        <td>{c.label}</td>
-                        <td>
-                          <strong>{c.valueText}</strong>
-                          {c.note && <div className="small muted">{c.note}</div>}
-                        </td>
-                        <td className="small muted">{c.source}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="small muted">{t("settings.setupNone")}</p>
-            )}
-            {inferred.notes.map((n) => (
-              <p key={n} className="small muted">
-                {n}
-              </p>
-            ))}
-            <p className="small muted">{t("settings.setupManual", { items: inferred.manualCheck.join(", ") })}</p>
-            <div className="row">
-              {inferred.changes.length > 0 && (
-                <button type="button" className="btn btn--primary" onClick={applyDetected}>
-                  {t("settings.setupApply")}
-                </button>
-              )}
-              <button type="button" className="btn" onClick={() => setInferred(null)}>
-                {t("settings.setupDismiss")}
-              </button>
-            </div>
+<PayslipSetupPreview
+              inferred={inferred}
+              settings={st}
+              onApply={applyDetected}
+              onDismiss={() => setInferred(null)}
+            />
           </div>
         )}
       </section>
