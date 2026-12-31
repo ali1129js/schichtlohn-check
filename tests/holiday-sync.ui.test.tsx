@@ -77,7 +77,7 @@ describe("HolidaySyncProvider + Settings (SL-09)", () => {
     const user = userEvent.setup();
     const today = todayISO();
     const year = +today.slice(0, 4);
-    const savedOn = `${year}-12-01`;
+    const savedOn = new Date(Date.parse(todayISO()) - 5 * 86_400_000).toISOString().slice(0, 10);
     let resolveFetch!: (res: Response) => void;
     const fetchMock = vi.fn(
       () =>
@@ -116,7 +116,7 @@ describe("HolidaySyncProvider + Settings (SL-09)", () => {
   it("keeps the cached copy and shows the non-blocking offline note if Fetch again fails", async () => {
     const user = userEvent.setup();
     const year = +todayISO().slice(0, 4);
-    const savedOn = `${year}-12-01`;
+    const savedOn = new Date(Date.parse(todayISO()) - 5 * 86_400_000).toISOString().slice(0, 10);
     const fetchMock = vi.fn(() => Promise.reject(new TypeError("offline")));
 
     const { kv } = renderWithProvider(savedOn, fetchMock as unknown as typeof fetch);
