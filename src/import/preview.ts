@@ -53,7 +53,7 @@ export function buildPreview(p: ParsedPayslip): PreviewField[] {
       out.push({
         id: `${line}.${part}`,
         label: `${PAYSLIP_LINE_LABEL[line]}: ${part === "hours" && l.unit ? l.unit : PART_LABEL[part]}`,
-        text: formatDe(v),
+        text: part === "amount" && l.amountText ? l.amountText : formatDe(v),
         confidence: l.confidence,
         source: l.source,
         note: l.note,

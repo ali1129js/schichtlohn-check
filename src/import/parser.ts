@@ -63,6 +63,8 @@ export interface ParsedLine {
   origin?: "text" | "ocr";
   ocrConfidence?: number;
   note?: string;
+  /** original amount text when it has more than two decimal digits (SL-37) */
+  amountText?: string;
 }
 
 export interface ParsedRow extends ParsedLine {
@@ -210,8 +212,52 @@ export const tokNum = (s: string) => {
   return k ? parseGermanNumber(`${k[1]},${k[2]}${k[3]}`) : null;
 };
 const r2 = (n: number) => Math.round(n * 100) / 100;
+/** Wider tolerance, kept only to identify which numbers are quantity, rate and amount. */
 const near = (a: number, b: number) =>
   Math.abs(a - b) <= Math.max(0.02, Math.abs(b) * 0.001);
+
+/**
+ * SL-37: a row is sicher only when the product of quantity and rate, rounded to cents,
+ * matches the amount within 0.02 EUR. When the rate is printed with more than two decimals,
+ * the printed rate can be off by half a unit of its last digit, so the allowance grows by
+ * quantity times that half unit (documented rounding allowance).
+ */
+export const MONEY_TOLERANCE = 0.02;
+const cleanToken = (token: string) =>
+  token.replace(/^[„"'‚‘’_]+/, "").replace(/[;|_'’]+$/, "");
+const decimalsOf = (token: string): number => {
+  const t = cleanToken(token).replace(/-$/, "");
+  const m = /,(\d+)$/.exec(t);
+  return m ? m[1]!.length : 0;
+};
+/** The rightmost token in the source line whose value is this number. */
+function tokenFor(source: string, value: number | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const toks = source.split(/\s+/).filter(Boolean);
+  for (let i = toks.length - 1; i >= 0; i--) {
+    const n = tokNum(toks[i]!);
+    if (n !== null && Math.abs(n - value) < 1e-6) return cleanToken(toks[i]!);
+  }
+  return undefined;
+}
+/** Money written with more than two digits after the decimal comma, e.g. "331,366". */
+export function malformedMoneyToken(token: string): boolean {
+  return decimalsOf(token) > 2 && tokNum(token) !== null;
+}
+function amountAgrees(
+  qty: number,
+  rate: number,
+  amount: number,
+  rateDecimals: number,
+): boolean {
+  const product = r2(qty * rate);
+  let allowance = MONEY_TOLERANCE;
+  if (rateDecimals > 2) allowance += Math.abs(qty) * 0.5 * 10 ** -rateDecimals;
+  let diff = Math.abs(product - amount);
+  // a negative deduction is printed with a minus; compare its size with the product
+  if (amount < 0) diff = Math.min(diff, Math.abs(product - Math.abs(amount)));
+  return diff <= allowance + 1e-9;
+}
 const UNIT_RE = /^(tage?|std\.?|h|stk\.?|km|€|eur|%)$/i;
 /** flag letters (L, F, J, N, E, S, M, V ...) and "*" in the St / SV / GB columns */
 const FLAG_RE = /^(?:[A-Z]{1,2}|\*)$/;
@@ -765,6 +811,10 @@ interface RawRow {
   extra: number[];
   mode: "columns" | "heuristic";
   ambiguous: boolean;
+  /** original text of the amount token, when known */
+  amountText?: string;
+  /** original text of the rate token, when known */
+  rateText?: string;
 }
 
 function parseColumnRow(l: TextLine, h: Header): RawRow | null {
@@ -780,6 +830,8 @@ function parseColumnRow(l: TextLine, h: Header): RawRow | null {
   const extra: number[] = [];
   let unit: string | undefined;
   let ambiguous = false;
+  let amountText: string | undefined;
+  let rateText: string | undefined;
   const perFlagCol = new Map<Column, number>();
   l.tokens.forEach((t, i) => {
     const centre = t.x + t.w / 2;
@@ -824,6 +876,8 @@ function parseColumnRow(l: TextLine, h: Header): RawRow | null {
       }
       values[k] = n;
       dist[k] = place.d;
+      if (k === "amount") amountText = cleanToken(t.s);
+      if (k === "rate" || k === "zuab") rateText = cleanToken(t.s);
       return;
     }
     if (FLAG_RE.test(t.s) && flagCols.length) {
@@ -861,6 +915,8 @@ function parseColumnRow(l: TextLine, h: Header): RawRow | null {
     extra,
     mode: "columns",
     ambiguous,
+    ...(amountText ? { amountText } : {}),
+    ...(rateText ? { rateText } : {}),
   };
 }
 
@@ -885,12 +941,15 @@ export function splitRow(line: string): Row | null {
   };
 }
 
-function splitRowLoose(line: string): (Row & { flags: string[] }) | null {
+function splitRowLoose(
+  line: string,
+): (Row & { flags: string[]; texts: string[] }) | null {
   let tokens = line.trim().split(/\s+/);
   let code: string | undefined;
   if (tokens[0] && /^\d{3,5}$/.test(tokens[0]) && tokens.length > 2)
     code = tokens.shift();
   const nums: number[] = [];
+  const texts: string[] = [];
   const flags: string[] = [];
   let unit: string | undefined;
   while (tokens.length) {
@@ -908,12 +967,20 @@ function splitRowLoose(line: string): (Row & { flags: string[] }) | null {
     const n = tokNum(t);
     if (n === null) break;
     nums.unshift(n);
+    texts.unshift(cleanToken(t));
     tokens.pop();
   }
   if (!nums.length || nums.length > 8) return null;
   tokens = tokens.filter(Boolean);
   if (!tokens.length) return null;
-  return { code, description: tokens.join(" "), numbers: nums, unit, flags };
+  return {
+    code,
+    description: tokens.join(" "),
+    numbers: nums,
+    unit,
+    flags,
+    texts,
+  };
 }
 
 function heuristicRow(line: string): RawRow | null {
@@ -923,6 +990,8 @@ function heuristicRow(line: string): RawRow | null {
   const values: RawRow["values"] = {};
   let ambiguous = false;
   values.amount = n[n.length - 1];
+  let amountText: string | undefined = r.texts[n.length - 1];
+  let rateText: string | undefined;
   if (n.length >= 3) {
     // find quantity x rate = amount among the numbers before the amount
     let found = false;
@@ -931,11 +1000,13 @@ function heuristicRow(line: string): RawRow | null {
         if (n[i] !== 0 && n[j] !== 0 && near(n[i]! * n[j]!, values.amount!)) {
           values.qty = n[i];
           values.rate = n[j];
+          rateText = r.texts[j];
           found = true;
         }
     if (!found) {
       values.qty = n[n.length - 3];
       values.rate = n[n.length - 2];
+      rateText = r.texts[n.length - 2];
       ambiguous = n.length > 3;
     }
   } else if (n.length === 2) values.qty = n[0];
@@ -948,6 +1019,8 @@ function heuristicRow(line: string): RawRow | null {
     extra: [],
     mode: "heuristic",
     ambiguous,
+    ...(amountText ? { amountText } : {}),
+    ...(rateText ? { rateText } : {}),
   };
 }
 
@@ -964,7 +1037,9 @@ function recoveredBaseName(
     n !== undefined && Number.isFinite(n) && n > 0;
   if (!positive(qty) || !positive(rate) || !positive(amount)) return undefined;
   if (zuab || (raw.unit && !/^(std|h)$/i.test(raw.unit))) return undefined;
-  if (!near(qty * rate, amount)) return undefined;
+  const rateDecimals = raw.rateText ? decimalsOf(raw.rateText) : 0;
+  if (!amountAgrees(qty, rate, amount, rateDecimals)) return undefined;
+  if (raw.amountText && malformedMoneyToken(raw.amountText)) return undefined;
   return suggestBaseName(raw.label);
 }
 
@@ -993,7 +1068,7 @@ function finishRow(raw: RawRow, source: string, labelMap: LabelMap): ParsedRow {
       base &&
       amount !== undefined &&
       v.zuab === 100 &&
-      near(qty * base, amount) &&
+      amountAgrees(qty, base, amount, raw.rateText ? decimalsOf(raw.rateText) : 0) &&
       cat.id === "holidayPay"
     ) {
       // Lexware "Feiertagsstunden ... %-Zuschlag 100": the hours are paid at 100 % of the rate, not +100 %
@@ -1004,7 +1079,12 @@ function finishRow(raw: RawRow, source: string, labelMap: LabelMap): ParsedRow {
       qty &&
       base &&
       amount !== undefined &&
-      near(qty * base * (v.zuab / 100), amount)
+      amountAgrees(
+        qty,
+        base * (v.zuab / 100),
+        amount,
+        raw.rateText ? decimalsOf(raw.rateText) : 0,
+      )
     ) {
       // percentage surcharge column (%-Zuschlag, Zuschlagssatz): rate = Satz x %
       rate = (base * v.zuab) / 100;
@@ -1032,9 +1112,10 @@ function finishRow(raw: RawRow, source: string, labelMap: LabelMap): ParsedRow {
     confidence = "unsicher";
     note = "no amount found";
   } else if (q !== undefined && rate !== undefined) {
-    if (!near(q * rate, amount)) {
+    const rateDecimals = raw.rateText ? decimalsOf(raw.rateText) : 0;
+    if (!amountAgrees(q, rate, amount, rateDecimals)) {
       confidence = "pruefen";
-      note = `quantity × rate = ${(q * rate).toFixed(2)} does not match the amount`;
+      note = `quantity × rate = ${r2(q * rate).toFixed(2)} does not match the amount`;
     }
   } else if (raw.mode === "heuristic") {
     confidence = "pruefen";
@@ -1060,6 +1141,14 @@ function finishRow(raw: RawRow, source: string, labelMap: LabelMap): ParsedRow {
     const recoveryNote = `label "${raw.label}" may be a misreading of "${suggested}": check`;
     note = [recoveryNote, note].filter(Boolean).join("; ");
   }
+  const amountText =
+    raw.amountText ??
+    (amount !== undefined ? tokenFor(source, amount) : undefined);
+  if (amountText && malformedMoneyToken(amountText)) {
+    if (confidence === "sicher") confidence = "pruefen";
+    const moneyNote = `amount "${amountText}" has more than two decimal digits: check`;
+    note = [moneyNote, note].filter(Boolean).join("; ");
+  }
   return {
     code: raw.code,
     label: raw.label,
@@ -1077,11 +1166,13 @@ function finishRow(raw: RawRow, source: string, labelMap: LabelMap): ParsedRow {
     confidence,
     source,
     note,
+    ...(amountText && malformedMoneyToken(amountText) ? { amountText } : {}),
   };
 }
 
 function toLine(r: ParsedRow): ParsedLine {
   return {
+    ...(r.amountText ? { amountText: r.amountText } : {}),
     hours: r.hours,
     rate: r.rate,
     baseRate: r.baseRate,
@@ -1105,6 +1196,9 @@ function mergeLines(a: ParsedLine, b: ParsedLine): ParsedLine {
     confidence: "pruefen",
     source: `${a.source}\n${b.source}`,
     note: "several payslip lines were added up (e.g. 25 % and 40 % night): check",
+    ...(a.amountText || b.amountText
+      ? { amountText: a.amountText ?? b.amountText }
+      : {}),
   };
 }
 
@@ -1241,10 +1335,36 @@ export function parsePayslipLines(
   const detected = detectProfile(texts.join("\n"), opts.producer);
   active = detected.profile;
   try {
-    return parseDetected(all, texts, detected, opts);
+    return flagMalformedSummaryTotals(parseDetected(all, texts, detected, opts));
   } finally {
     active = GENERIC;
   }
+}
+
+const HOUR_TOTALS: SummaryField[] = ["azkSaldo", "gesStunden"];
+
+/** SL-37: a summary total written with more than two decimal digits is marked pruefen. */
+function flagMalformedSummaryTotals(out: ParsedPayslip): ParsedPayslip {
+  for (const [field, total] of Object.entries(out.summary) as [
+    SummaryField,
+    Parsed<number>,
+  ][]) {
+    if (!total || HOUR_TOTALS.includes(field)) continue;
+    const tok = tokenFor(total.source, total.value);
+    if (!tok || !malformedMoneyToken(tok)) continue;
+    const note = [
+      `total "${tok}" has more than two decimal digits: check`,
+      total.note,
+    ]
+      .filter(Boolean)
+      .join("; ");
+    out.summary[field] = {
+      ...total,
+      confidence: total.confidence === "unsicher" ? "unsicher" : "pruefen",
+      note,
+    };
+  }
+  return out;
 }
 
 function parseDetected(
