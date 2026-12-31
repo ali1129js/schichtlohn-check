@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { RuleBadge } from "@/components/RuleBadge";
 import { useI18n } from "@/i18n";
 import { PdfImportError } from "@/import/pdfText";
-import { toLabelMap } from "@/import/preview";
+import { applyPreview, buildPreview, toLabelMap } from "@/import/preview";
+import type { ParsedPayslip } from "@/import/parser";
 import { base64ToBytes, importPayslipFile } from "@/import/source";
 import { calcMonth, cents, ratesForDate } from "@/lib/calc";
 import { experienceOnDate } from "@/lib/experience";
@@ -67,7 +68,7 @@ function appliedCount(patch: Partial<Settings>): number {
 }
 
 export function SettingsPage() {
-  const { data, setSettings } = useData();
+  const { data, setSettings, setPayslip } = useData();
   const { t } = useI18n();
   const st = data.settings;
   const sync = useHolidaySync();
@@ -111,6 +112,7 @@ export function SettingsPage() {
   const [undoSettings, setUndoSettings] = useState<Settings | null>(null);
   const appliedRef = useRef<Settings | null>(null);
   const [inferred, setInferred] = useState<InferredSettings | null>(null);
+  const [setupParsed, setSetupParsed] = useState<ParsedPayslip | null>(null);
   const [setupDone, setSetupDone] = useState<string | null>(null);
 
   const runPayslipSetup = async (load: () => Promise<{ bytes: Uint8Array; name: string }>) => {
@@ -128,6 +130,7 @@ export function SettingsPage() {
           return startOcr(OCR_CONFIG, detectEnv({ graniteDocling: st.ocrVlm }));
         },
       });
+      setSetupParsed(imported.parsed);
       setInferred(inferSettingsFromPayslip(imported.parsed, st));
     } catch (e) {
       setSetupError(e instanceof PdfImportError ? e.message : `Could not read payslip (${e instanceof Error ? e.message : "unknown error"}).`);
@@ -172,7 +175,6 @@ export function SettingsPage() {
     appliedRef.current = valid;
     setUndoSettings(previous);
     setSetupDone(t("setupReview.applied", { count: appliedCount(patch) }));
-    setInferred(null);
     return null;
   };
 
@@ -247,6 +249,14 @@ export function SettingsPage() {
               settings={st}
               onApply={applyDetected}
               onDismiss={() => setInferred(null)}
+              parsed={setupParsed ?? undefined}
+              payslipExists={(month) => Boolean(data.payslips[month])}
+              onSavePayslip={(month) => {
+                if (!setupParsed) return;
+                const fields = buildPreview(setupParsed);
+                const saved = applyPreview(fields, data.payslips[month] ?? { lines: {} }, setupParsed.payType);
+                if (saved.ok) setPayslip(month, saved.payslip);
+              }}
             />
           </div>
         )}

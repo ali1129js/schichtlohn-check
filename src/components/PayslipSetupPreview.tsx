@@ -1,4 +1,7 @@
 import { useState } from "react";
+import type { ParsedPayslip } from "@/import/parser";
+import { ambiguousEg2, matchBzSteps, matchTariffGroups } from "@/lib/tariffMatch";
+import { REGIONS } from "@/lib/holidays";
 import { CONFIDENCE_LABEL } from "@/import/parser";
 import { ENTGELTGRUPPEN } from "@/rules/defaults";
 import { SettingsSchema, type Settings } from "@/lib/model";
@@ -111,16 +114,29 @@ export function PayslipSetupPreview({
   settings,
   onApply,
   onDismiss,
+  parsed,
+  onSavePayslip,
+  payslipExists,
 }: {
   inferred: InferredSettings;
   settings: Settings;
-  /** Returns an error message, or null when the settings were saved. */
   onApply: (patch: Partial<Settings>) => string | null;
   onDismiss: () => void;
+  parsed?: ParsedPayslip;
+  onSavePayslip?: (month: string) => void;
+  payslipExists?: (month: string) => boolean;
 }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<ReviewRow[]>(() => initialRows(inferred, settings));
   const [error, setError] = useState<string | null>(null);
+  const [chosenEg, setChosenEg] = useState<string>("");
+  const [region, setRegion] = useState(settings.region);
+  const [weeklyHours, setWeeklyHours] = useState(String(settings.weeklyHours));
+  const [nightStart, setNightStart] = useState(settings.nightStart);
+  const [nightEnd, setNightEnd] = useState(settings.nightEnd);
+  const [assignmentStart, setAssignmentStart] = useState("");
+  const [appliedMonth, setAppliedMonth] = useState<string | null>(null);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
   const byKey = new Map(inferred.changes.map((c) => [c.key, c]));
 
   const apply = () => {
@@ -139,12 +155,18 @@ export function PayslipSetupPreview({
       }
       patch = { ...patch, ...part };
     }
+    if (chosenEg) patch = { ...patch, eg: chosenEg as Settings["eg"] };
+    const hours = Number(weeklyHours.replace(",", "."));
+    if (Number.isFinite(hours)) patch = { ...patch, weeklyHours: hours };
+    patch = { ...patch, region, nightStart, nightEnd };
+    if (assignmentStart) patch = { ...patch, assignmentStart, bzByAssignmentDate: true };
     const problem = onApply(patch);
     if (problem) {
       setError(problem);
       return;
     }
     setError(null);
+    if (parsed?.month?.value) setAppliedMonth(parsed.month.value);
   };
 
   return (
@@ -210,6 +232,53 @@ export function PayslipSetupPreview({
         </p>
       ))}
       <p className="small muted">{t("settings.setupManual", { items: inferred.manualCheck.join(", ") })}</p>
+
+      {parsed && <TariffHints parsed={parsed} settings={settings} chosenEg={chosenEg} onChoose={setChosenEg} assignmentStart={assignmentStart} onAssignmentStart={setAssignmentStart} />}
+      <fieldset className="stack">
+        <legend>{t("setupMatch.remaining")}</legend>
+        <p className="small muted">{t("setupMatch.notRead")}</p>
+        <label>
+          {t("setupMatch.region")}
+          <select value={region} onChange={(e) => setRegion(e.target.value as Settings["region"])}>
+            {REGIONS.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("setupMatch.weeklyHours")}
+          <input value={weeklyHours} onChange={(e) => setWeeklyHours(e.target.value)} />
+        </label>
+        <label>
+          {t("setupMatch.nightStart")}
+          <input type="time" value={nightStart} onChange={(e) => setNightStart(e.target.value)} />
+        </label>
+        <label>
+          {t("setupMatch.nightEnd")}
+          <input type="time" value={nightEnd} onChange={(e) => setNightEnd(e.target.value)} />
+        </label>
+      </fieldset>
+      {appliedMonth && (
+        <p>
+          <a href={"?month=" + appliedMonth + "#payslip"}>{t("setupMatch.openPayslip", { name: appliedMonth })}</a>{" "}
+          {onSavePayslip && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                if (payslipExists?.(appliedMonth) && !window.confirm(t("setupMatch.replaceConfirm"))) return;
+                onSavePayslip(appliedMonth);
+                setSaveNote(t("setupMatch.saved"));
+              }}
+            >
+              {t("setupMatch.savePayslip")}
+            </button>
+          )}
+          {saveNote && <span role="status"> {saveNote}</span>}
+        </p>
+      )}
       {error && (
         <p role="alert" className="alert">
           {error}
@@ -234,3 +303,68 @@ export function validateSettings(next: Settings): Settings | null {
   return ok.success ? ok.data : null;
 }
 
+
+function TariffHints({
+  parsed,
+  settings,
+  chosenEg,
+  onChoose,
+  assignmentStart,
+  onAssignmentStart,
+}: {
+  parsed: ParsedPayslip;
+  settings: Settings;
+  chosenEg: string;
+  onChoose: (eg: string) => void;
+  assignmentStart: string;
+  onAssignmentStart: (v: string) => void;
+}) {
+  const { t } = useI18n();
+  const base = parsed.lines.grundlohn?.rate ?? parsed.summary.stundenlohn?.value;
+  const printed = parsed.info.find((i) => /entgeltgruppe|^eg$/i.test(i.label.trim()));
+  const printedKnown = printed ? /2[ab]|\b[13-9]\b/.test(printed.value) : false;
+  const matches = base !== undefined && !printedKnown ? matchTariffGroups(base, parsed.month?.value) : [];
+  const eg2 = ambiguousEg2(parsed);
+  const bz = parsed.lines.branchenzuschlag?.rate;
+  const steps = base !== undefined && bz !== undefined ? matchBzSteps(base, bz, settings.eg) : [];
+  return (
+    <div className="stack" data-testid="tariff-match">
+      {eg2 && (
+        <p>
+          {t("setupMatch.eg2")}{" "}
+          <button type="button" className="btn" onClick={() => onChoose("2a")}>EG 2a</button>{" "}
+          <button type="button" className="btn" onClick={() => onChoose("2b")}>EG 2b</button>
+        </p>
+      )}
+      {!printed && matches.length === 1 && (
+        <p>
+          {t("setupMatch.unique", { name: "EG " + matches[0]!.eg })} <span className="badge">prüfen</span>{" "}
+          <button type="button" className="btn" onClick={() => onChoose(matches[0]!.eg)}>
+            {t("setupMatch.useSuggestion")}
+          </button>
+        </p>
+      )}
+      {!printed && matches.length > 1 && (
+        <p>
+          {t("setupMatch.several")}{" "}
+          {matches.map((m) => (
+            <button key={m.eg + m.kind} type="button" className="btn" onClick={() => onChoose(m.eg)}>
+              EG {m.eg}
+            </button>
+          ))}
+        </p>
+      )}
+      {!printed && base !== undefined && matches.length === 0 && !eg2 && <p>{t("setupMatch.none")}</p>}
+      {steps.length > 0 && (
+        <p>
+          {t("setupMatch.bzStep", { name: steps.map((s) => s.pct + " %").join(", ") })}
+          <label>
+            {t("setupMatch.assignmentStart")}
+            <input type="date" value={assignmentStart} onChange={(e) => onAssignmentStart(e.target.value)} />
+          </label>
+        </p>
+      )}
+      {chosenEg && <p role="status">{t("setupMatch.chosen", { name: chosenEg })}</p>}
+    </div>
+  );
+}
