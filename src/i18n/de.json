@@ -381,5 +381,13 @@
   "setupMatch.none": "Keine Tarifgruppe passt zu diesem Grundlohn, der eigene Satz bleibt.",
   "setupMatch.bzStep": "Der Branchenzuschlag passt zur Stufe {name}. Das Einsatzbeginn-Datum steht nicht auf der Abrechnung.",
   "setupMatch.assignmentStart": "Einsatzbeginn (optional)",
-  "setupMatch.chosen": "Gewählte Gruppe: {name}"
+  "setupMatch.chosen": "Gewählte Gruppe: {name}",
+  "data.encryptedTitle": "Verschlüsselte Sicherung",
+  "data.encryptedWarning": "Mindestens 12 Zeichen verwenden. Eine vergessene Passphrase kann nicht wiederhergestellt werden.",
+  "data.encryptedPassphrase": "Passphrase",
+  "data.encryptedConfirm": "Passphrase bestätigen",
+  "data.encryptedTooShort": "Die Passphrase muss mindestens 12 Zeichen haben.",
+  "data.encryptedMismatch": "Die beiden Passphrasen stimmen nicht überein.",
+  "data.encryptedSaved": "Verschlüsselte Sicherung heruntergeladen.",
+  "data.encryptedAsk": "Passphrase für diese verschlüsselte Sicherung eingeben"
 }

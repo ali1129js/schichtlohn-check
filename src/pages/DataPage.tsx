@@ -6,6 +6,7 @@ import { num2 } from "@/lib/format";
 import { HOLIDAY_NOTE, holidays, regionLabel } from "@/lib/holidays";
 import { monthCsvFilename, shiftsOfMonth, shiftsToCsv } from "@/lib/csvExport";
 import { exportJson, importJson } from "@/lib/storage";
+import { decryptBackup, encryptBackup, isEncryptedBackup, MIN_PASSPHRASE_LENGTH } from "@/lib/encryptedBackup";
 import { ETV_FIRST_TERMINATION, isAfterEtvTermination, ALL_RULES, IGBCE_CHEMIE_GROUPS, IGBCE_CHEMIE_RULE, IGBCE_CHEMIE_TABLES, type IgbceChemieStep } from "@/rules/defaults";
 import { useData } from "@/state/DataContext";
 
@@ -24,6 +25,8 @@ export function DataPage({ month }: { month: string }) {
   const { t, locale } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [passphrase, setPassphrase] = useState("");
+  const [confirmPassphrase, setConfirmPassphrase] = useState("");
   const year = Number(month.slice(0, 4));
   const monthShifts = shiftsOfMonth(data.shifts, month);
 
@@ -51,10 +54,39 @@ export function DataPage({ month }: { month: string }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
+
+  const doEncryptedExport = async () => {
+    if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
+      setMsg({ ok: false, text: t("data.encryptedTooShort") });
+      return;
+    }
+    if (passphrase !== confirmPassphrase) {
+      setMsg({ ok: false, text: t("data.encryptedMismatch") });
+      return;
+    }
+    const encrypted = await encryptBackup(exportJson(data), passphrase);
+    setPassphrase("");
+    setConfirmPassphrase("");
+    const blob = new Blob([encrypted], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `schichtlohn-backup-${new Date().toISOString().slice(0, 10)}.encrypted.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setMsg({ ok: true, text: t("data.encryptedSaved") });
+  };
+
   const doImport = async (f: File | undefined) => {
     if (!f) return;
-    const r = importJson(await f.text());
+    let text = await f.text();
     if (fileRef.current) fileRef.current.value = "";
+    if (isEncryptedBackup(text)) {
+      const entered = window.prompt(t("data.encryptedAsk")) ?? "";
+      const opened = await decryptBackup(text, entered);
+      if (!opened.ok) return setMsg({ ok: false, text: opened.error });
+      text = opened.text;
+    }
+    const r = importJson(text);
     if (!r.ok) return setMsg({ ok: false, text: r.error });
     if (!confirm(t("data.importConfirm", { name: f.name, shifts: r.data.shifts.length }))) return;
     replaceAll(r.data);
@@ -84,6 +116,22 @@ export function DataPage({ month }: { month: string }) {
             {t("data.import")}
             <input ref={fileRef} type="file" accept="application/json,.json" onChange={(e) => void doImport(e.target.files?.[0])} />
           </label>
+        </div>
+
+        <div className="stack">
+          <h4>{t("data.encryptedTitle")}</h4>
+          <p className="small muted">{t("data.encryptedWarning")}</p>
+          <label>
+            {t("data.encryptedPassphrase")}
+            <input type="password" autoComplete="new-password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
+          </label>
+          <label>
+            {t("data.encryptedConfirm")}
+            <input type="password" autoComplete="new-password" value={confirmPassphrase} onChange={(e) => setConfirmPassphrase(e.target.value)} />
+          </label>
+          <button type="button" className="btn" onClick={() => void doEncryptedExport()}>
+            {t("data.encryptedTitle")}
+          </button>
         </div>
         {msg && (
           <div role={msg.ok ? "status" : "alert"} className={`alert${msg.ok ? " alert--ok" : ""}`}>

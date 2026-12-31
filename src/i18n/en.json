@@ -381,5 +381,13 @@
   "setupMatch.none": "No tariff group matches this base rate, so the custom rate stays.",
   "setupMatch.bzStep": "The Branchenzuschlag matches the step {name}. The assignment start date is not on the payslip.",
   "setupMatch.assignmentStart": "Assignment start (optional)",
-  "setupMatch.chosen": "Selected group: {name}"
+  "setupMatch.chosen": "Selected group: {name}",
+  "data.encryptedTitle": "Encrypted backup",
+  "data.encryptedWarning": "Use at least 12 characters. A forgotten passphrase cannot be recovered.",
+  "data.encryptedPassphrase": "Passphrase",
+  "data.encryptedConfirm": "Confirm passphrase",
+  "data.encryptedTooShort": "The passphrase must have at least 12 characters.",
+  "data.encryptedMismatch": "The two passphrases do not match.",
+  "data.encryptedSaved": "Encrypted backup downloaded.",
+  "data.encryptedAsk": "Enter the passphrase for this encrypted backup"
 }
