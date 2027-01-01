@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { AppData, Payslip, Settings, Shift } from "@/lib/model";
+import type { AppData, AzkAccount, Payslip, Settings, Shift } from "@/lib/model";
 import { browserKV, loadData, saveData } from "@/lib/storage";
 
 interface Ctx {
@@ -12,6 +12,7 @@ interface Ctx {
   setPayslip: (month: string, p: Payslip | null) => void;
   replaceAll: (d: AppData) => void;
   setLabelMap: (m: Record<string, string>) => void;
+  setAzk: (a: AzkAccount) => void;
 }
 const DataCtx = createContext<Ctx | null>(null);
 
@@ -60,11 +61,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
   );
   const replaceAll = useCallback((d: AppData) => setData(d), []);
   const setLabelMap = useCallback((labelMap: Record<string, string>) => setData((d) => ({ ...d, labelMap })), []);
+  const setAzk = useCallback((azk: AzkAccount) => setData((d) => ({ ...d, azk })), []);
 
   const loadError = initial.ok ? null : { backupKey: initial.backupKey, reason: initial.reason };
   const value = useMemo(
-    () => ({ data, loadError, saveError, setSettings, upsertShift, removeShift, setPayslip, replaceAll, setLabelMap }),
-    [data, loadError, saveError, setSettings, upsertShift, removeShift, setPayslip, replaceAll, setLabelMap]
+    () => ({ data, loadError, saveError, setSettings, upsertShift, removeShift, setPayslip, replaceAll, setLabelMap, setAzk }),
+    [data, loadError, saveError, setSettings, upsertShift, removeShift, setPayslip, replaceAll, setLabelMap, setAzk]
   );
   return <DataCtx.Provider value={value}>{children}</DataCtx.Provider>;
 }

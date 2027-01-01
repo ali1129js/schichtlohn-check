@@ -520,5 +520,15 @@
       "confirmed": false,
       "note": "TV BZ Chemie § 2 (3) calculates the Branchenzuschlag as a percentage of the Stundentabellenentgelt. The public text does not say whether that table wage includes the Erfahrungszuschlag. When the supplement is enabled, this app adds it to the base rate, so the Branchenzuschlag percentage is applied to the resulting rate. That interaction is unconfirmed."
     }
+  },
+  "arbeitszeitkonto": {
+    "label": "Arbeitszeitkonto plus-hours limit",
+    "source": "Manteltarifvertrag DGB/GVP, Arbeitszeitkonto: plus hours are commonly limited to 200. Stored here so the limit can be updated without changing the calculation.",
+    "sourceUrl": "https://www.dgb.de/fileadmin/download_center/Uploads/2025-05-20_Mateltarifvertrag.pdf",
+    "asOf": "2027-01-01",
+    "verified": false,
+    "kind": "maximum",
+    "plusHoursLimit": 200,
+    "note": "Unconfirmed in this app: the 200 plus-hours limit is the figure named by the backlog card. Check the current MTV text before relying on it."
   }
 }

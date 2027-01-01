@@ -155,8 +155,29 @@ export const PayslipSchema = z.object({
 });
 export type Payslip = z.infer<typeof PayslipSchema>;
 
+export const AzkCorrectionSchema = z.object({
+  id: z.string().min(1).max(80),
+  date: DATE,
+  hours: z.number().min(-10000).max(10000),
+  note: z.string().max(200),
+});
+export type AzkCorrection = z.infer<typeof AzkCorrectionSchema>;
+
+/** Working time account tracking. Off until the user enters an opening balance and a starting month. */
+export const AzkAccountSchema = z.object({
+  openingBalance: z.number().min(-100000).max(100000).nullable().default(null),
+  startMonth: MONTH.nullable().default(null),
+  confirmedMonths: z.array(MONTH).max(600).default([]),
+  corrections: z.array(AzkCorrectionSchema).max(500).default([]),
+});
+export type AzkAccount = z.infer<typeof AzkAccountSchema>;
+
+export function emptyAzkAccount(): AzkAccount {
+  return { openingBalance: null, startMonth: null, confirmedMonths: [], corrections: [] };
+}
+
 /** Version of the saved data layout. Bump it and add a migration in storage.ts when the shape changes. */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export const AppDataSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -165,6 +186,8 @@ export const AppDataSchema = z.object({
   payslips: z.record(MONTH, PayslipSchema),
   /** the user's own "this payslip line is ..." choices, by normalised label (see import/categories.ts) */
   labelMap: z.record(z.string().max(200), z.string().max(40)).default({}),
+  /** optional so existing in-memory fixtures stay valid; missing means the feature is off */
+  azk: AzkAccountSchema.optional(),
 });
 export type AppData = z.infer<typeof AppDataSchema>;
 
@@ -211,7 +234,7 @@ export function defaultSettings(today = new Date().toISOString().slice(0, 10)): 
 }
 
 export function emptyData(): AppData {
-  return { schemaVersion: SCHEMA_VERSION, settings: defaultSettings(), shifts: [], payslips: {}, labelMap: {} };
+  return { schemaVersion: SCHEMA_VERSION, settings: defaultSettings(), shifts: [], payslips: {}, labelMap: {}, azk: emptyAzkAccount() };
 }
 
 export function emptyPayslip(): Payslip {

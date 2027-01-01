@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AzkSection } from "@/components/AzkSection";
 import { MonthNav } from "@/components/MonthNav";
 import { useI18n } from "@/i18n";
 import { calcMonth, monthDates, ratesForDate } from "@/lib/calc";
@@ -332,6 +333,7 @@ export function PayPage({ month, onMonth }: { month: string; onMonth: (m: string
           <li>{st.experienceEnabled ? t("pay.noteExcludedWithoutExperience") : t("pay.noteExcluded")}</li>
         </ul>
       </section>
+      <AzkSection month={month} />
     </>
   );
 }

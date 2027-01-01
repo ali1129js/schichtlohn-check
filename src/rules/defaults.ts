@@ -115,6 +115,10 @@ const TariffsSchema = z.object({
       note: z.string().min(1),
     }),
   }),
+  arbeitszeitkonto: z.object({
+    ...RuleMeta,
+    plusHoursLimit: z.number().positive().max(1000),
+  }),
   bzChemie: z.object({
     ...RuleMeta,
     steps: z.array(z.object({ fromMonths: z.number().int().min(0), pct: z.record(z.enum(["EG1-2b", "EG3-5", "EG6-9"]), Pct) })).min(1),
@@ -487,3 +491,6 @@ export const ALL_RULES: RuleValue<unknown>[] = [
   BASE_HOURS_MODE,
   ...S3B_RULES,
 ];
+
+/** MTV plus-hours limit for the Arbeitszeitkonto, stored in tariffs.json. */
+export const AZK_PLUS_HOURS_LIMIT = TARIFFS.arbeitszeitkonto.plusHoursLimit;

@@ -50,6 +50,12 @@ export const MIGRATIONS: Record<number, (d: Json) => Json> = {
       experienceRule: "standard",
     },
   }),
+  // 6 -> 7: working time account tracking added, off until an opening balance is entered
+  6: (d) => ({
+    ...d,
+    schemaVersion: 7,
+    azk: d.azk ?? { openingBalance: null, startMonth: null, confirmedMonths: [], corrections: [] },
+  }),
 };
 
 export function schemaVersionOf(d: unknown): number | null {
